@@ -17,7 +17,7 @@ Todos los integrantes deben usar la misma revisión del repositorio. En cada equ
 docker compose up -d --build --wait
 ```
 
-Entra a [http://127.0.0.1:4000](http://127.0.0.1:4000). La imagen de la aplicación contiene la tienda, la API y las imágenes WebP del catálogo. PostgreSQL almacena los productos y sus SKU, que la tienda usa para encontrar las imágenes. La base se inicializa con el mismo catálogo, ventas ficticias y cuentas demo en cada equipo. Cada integrante guarda sus propios cambios en un volumen local. Solo se necesita Docker Desktop.
+Entra a [http://127.0.0.1:4000](http://127.0.0.1:4000). La imagen incluye la tienda, la API y las fotos WebP de los 80 productos. Con la misma revisión del proyecto, un equipo nuevo carga el mismo catálogo, el stock inicial, las cuentas y el historial ficticio de la presentación. Compose también agrega los productos nuevos a un volumen existente y conserva los cambios operativos de cada integrante. Solo se necesita Docker Desktop.
 
 ## Presentación sin internet
 
@@ -68,7 +68,13 @@ El catálogo es público y permite armar el carrito antes de ingresar. El regist
 
 Los pedidos online permiten elegir retiro en sucursal o envío a domicilio. Por ahora solo se guarda la opción, sin solicitar dirección ni datos adicionales. Los productos se reservan al confirmar; el stock físico se descuenta al entregar un retiro o al despachar un pedido a domicilio. La confirmación final de domicilio no repite el descuento.
 
-Vendedor registra ventas presenciales y pedidos a nombre de cuentas Cliente. Bodega ajusta existencias, prepara, entrega o cancela pedidos, y solicita y recibe reposiciones. Jefatura supervisa la operación y aprueba o rechaza reposiciones. Administración supervisa la operación y administra roles, activaciones y desactivaciones. Cliente compra y consulta sus propios pedidos.
+| Rol | Funciones |
+| --- | --- |
+| Cliente | Consulta el catálogo, arma el carrito, reserva online y sigue sus pedidos. |
+| Vendedor | Usa la misma tienda que el cliente para consultar el catálogo, armar el carrito y registrar la venta presencial. Puede consultar sus propias ventas. |
+| Bodega | Consulta y ajusta inventario, prepara y entrega pedidos, y solicita y recibe reposiciones. |
+| Jefatura | Consulta indicadores e informes y aprueba o rechaza reposiciones. |
+| Administrador | Gestiona usuarios, roles y accesos, y monitorea inventario, pedidos, reposiciones e indicadores. |
 
 ## Power BI para la presentación
 
@@ -78,12 +84,12 @@ Power BI usa PostgreSQL en Docker como origen, con el parámetro `UsarPostgreSQL
 
 En Reposiciones, las columnas visibles muestran la fecha registrada o el estado correspondiente, como **Por decidir**, **Por recibir** o **No aplica**. Las columnas de fecha y duración numéricas siguen disponibles en el modelo para los cálculos. El promedio de reposición usa las solicitudes con duración registrada.
 
-La carga inicial de demostración de Docker incluye 128 ventas y 22 solicitudes. Al levantar Compose con la versión actual, se completan los registros ficticios y se agregan los casos históricos al volumen existente sin duplicar ventas ni movimientos.
+La carga inicial incluye 80 productos, 128 ventas y 22 solicitudes de reposición. Las fechas del historial ficticio son fijas para comparar los mismos registros entre equipos. Volver a levantar Compose conserva las ventas y movimientos existentes y agrega los productos de la demo que falten.
 
 El margen usa el costo de catálogo como estimación. La rotación de inventario y la exactitud se mantienen pendientes porque requieren saldos históricos y resultados de conteos físicos.
 
 Los listados se consultan en PostgreSQL de 10 registros por página. Los filtros y el orden se aplican en el servidor; la búsqueda espera 400 ms sin escribir y cancela solicitudes anteriores. Las respuestas de listados tienen la forma `{items, total, page, pageSize, totalPages, summary}`.
 
-Las imágenes WebP están en `frontend/public/images/products/`. Las herramientas para descargarlas y optimizarlas están en `frontend/scripts/`; sus instrucciones están en [frontend/public/images/README.md](frontend/public/images/README.md).
+Las imágenes WebP están en `frontend/public/images/products/`. Las herramientas, las referencias de origen y las instrucciones para mantener las imágenes están en [frontend/scripts/](frontend/scripts/README.md).
 
 El sistema no procesa pagos reales, no emite documentos tributarios y no integra transportistas ni tarifas de envío.

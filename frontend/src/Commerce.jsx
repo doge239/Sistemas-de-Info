@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from 'react';
-import {ShoppingCart, Plus, Minus, Search, Store, Truck, ChevronRight, RefreshCw, Package, X, ShieldCheck, SlidersHorizontal} from 'lucide-react';
+import {useEffect, useState} from 'react';
+import {ShoppingCart, Plus, Minus, Search, Store, Truck, ChevronRight, RefreshCw, X, ShieldCheck, SlidersHorizontal} from 'lucide-react';
 import {api, post, money, errMsg} from './api';
 import {ProductImage, CatalogSkeleton} from './loading';
 import {useDebounced, usePagedResource, Pagination} from './pagination';
@@ -28,16 +28,13 @@ function ProductQuantity({product, quantity, disabled, onChange}) {
   </div>;
 }
 
-export default function Commerce({online, assisted = false, guest = false, onRequestLogin, onSessionExpired, search: externalSearch,
+export default function Commerce({online, guest = false, onRequestLogin, onSessionExpired, search,
   onSearch, category = '', onCategory, onCartCount}) {
-  const [localSearch, setLocalSearch] = useState('');
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState([]), [payment, setPayment] = useState('EFECTIVO');
   const [delivery, setDelivery] = useState('RETIRO_SUCURSAL');
-  const [customerEmail, setCustomerEmail] = useState('');
   const [message, setMessage] = useState(''), [actionError, setError] = useState('');
   const [busy, setBusy] = useState(false), [sort, setSort] = useState('recommended');
-  const search = externalSearch ?? localSearch;
   const debouncedSearch = useDebounced(search);
   const resource = usePagedResource('/productos', {buscar: debouncedSearch, categoria: category, sort});
   const visible = resource.items;
@@ -46,9 +43,9 @@ export default function Commerce({online, assisted = false, guest = false, onReq
   const load = resource.reload;
   useEffect(() => {
     const controller = new AbortController();
-    if (onCategory) api('/categorias', {signal: controller.signal}).then(rows => setCategories(rows.map(c => c.nombre))).catch(() => {});
+    api('/categorias', {signal: controller.signal}).then(rows => setCategories(rows.map(c => c.nombre))).catch(() => {});
     return () => controller.abort();
-  }, [onCategory]);
+  }, []);
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   useEffect(() => { onCartCount?.(count); }, [count, onCartCount]);
   function add(p) {
@@ -69,9 +66,7 @@ export default function Commerce({online, assisted = false, guest = false, onReq
     setBusy(true); setError(''); setMessage('');
     try {
       const data = {items: cart.map(x => ({producto_id: x.id, cantidad: x.qty})), ...(online ? {tipo_entrega:delivery} : {metodo_pago: payment})};
-      if (assisted) data.cliente_email = customerEmail.trim();
       const result = await post(online ? '/pedidos/online' : '/ventas/presencial', data);
-      if (assisted) setCustomerEmail('');
       setCart([]); setMessage(`${online ? (delivery==='DOMICILIO'?'Pedido con envío a domicilio confirmado':'Pedido para retiro confirmado') : 'Venta confirmada'} #${result.id} · ${money(result.total)}`); await load();
     } catch (e) {
       setError(errMsg(e));
@@ -79,12 +74,11 @@ export default function Commerce({online, assisted = false, guest = false, onReq
     } finally { setBusy(false); }
   }
   return <section className="catalog-section" id="productos" aria-labelledby="catalog-title">
-    <div className="catalog-heading"><div><h2 id="catalog-title">{assisted ? 'Registrar pedido para un cliente' : online ? 'Encuentra tu favorito' : 'Venta presencial'}</h2></div><span className="catalog-results" aria-live="polite">{loading ? 'Cargando catálogo…' : `${resource.total} productos`}</span></div>
+    <div className="catalog-heading"><h2 id="catalog-title">Productos</h2><span className="catalog-results" aria-live="polite">{loading ? 'Buscando productos…' : `${resource.total} productos`}</span></div>
     {message && <div className="message ok" role="status">{message}</div>}
     {resource.error && <div className="message error" role="alert">{resource.error}<button className="retry-button" onClick={() => {setError('');load();}}><RefreshCw size={15}/> Reintentar</button></div>}
     <div className="catalog-toolbar">
-      {onSearch ? null : <div className="searchbar"><Search size={18}/><input aria-label="Buscar productos" placeholder="Busca por producto o SKU" value={search} onChange={e => setLocalSearch(e.target.value)}/></div>}
-      {onCategory && <div className="category-chips" aria-label="Filtrar por categoría"><button aria-pressed={!category} className={!category ? 'selected' : ''} onClick={() => onCategory('')}>Todos</button>{categories.map(c => <button key={c} aria-pressed={category === c} className={category === c ? 'selected' : ''} onClick={() => onCategory(c)}>{c}</button>)}</div>}
+      <div className="category-chips" aria-label="Filtrar por categoría"><button aria-pressed={!category} className={!category ? 'selected' : ''} onClick={() => onCategory('')}>Todos</button>{categories.map(c => <button key={c} aria-pressed={category === c} className={category === c ? 'selected' : ''} onClick={() => onCategory(c)}>{c}</button>)}</div>
       <label className="sort-control"><SlidersHorizontal size={16}/><span className="sr-only">Ordenar productos</span><select aria-label="Ordenar productos" value={sort} onChange={e => setSort(e.target.value)}><option value="recommended">Recomendados</option><option value="price-up">Menor precio</option><option value="price-down">Mayor precio</option><option value="name">Nombre A–Z</option></select></label>
     </div>
     <Pagination resource={{...resource, loading}} label="productos"/>
@@ -95,13 +89,12 @@ export default function Commerce({online, assisted = false, guest = false, onReq
         <span className={'product-availability ' + (p.disponible > 0 ? 'available' : 'unavailable')}><i/>{p.disponible > 0 ? `${p.disponible} disponibles` : 'Sin stock por el momento'}</span>
         <strong className="product-price">{money(p.precio)}</strong><small>Precio de demostración · IVA incluido</small>
         {cart.some(item => item.id === p.id) ? <ProductQuantity product={p} quantity={cart.find(item => item.id === p.id).qty} disabled={busy} onChange={value => setProductQuantity(p, value)}/> : <button className="btn full add-button" onClick={() => add(p)} disabled={p.disponible <= 0 || busy} aria-label={`Agregar ${p.nombre}`}><Plus size={17}/> Agregar al carrito</button>}
-      </article>)}</div> : <div className="catalog-empty"><Search size={34}/><h3>{error ? 'El catálogo no está disponible' : 'No encontramos productos'}</h3><p>{error ? 'Vuelve a intentar cargar los productos.' : 'Prueba otra búsqueda o explora una categoría diferente.'}</p>{!error && <button className="btn" onClick={() => { (onSearch || setLocalSearch)(''); onCategory?.(''); }}>Ver todos los productos</button>}</div>}
+      </article>)}</div> : <div className="catalog-empty"><Search size={34}/><h3>{error ? 'El catálogo no está disponible' : 'No encontramos productos'}</h3><p>{error ? 'Vuelve a intentar cargar los productos.' : 'Prueba otra búsqueda o explora una categoría diferente.'}</p>{!error && <button className="btn" onClick={() => { onSearch(''); onCategory(''); }}>Ver todos los productos</button>}</div>}
       <Pagination resource={{...resource, loading}} label="productos"/>
-    </div><aside className="card sticky-cart" id="carrito" aria-label="Carrito de compras"><h3><ShoppingCart size={20}/>{online ? 'Tu carrito' : 'Carrito de venta'}<span className="count" aria-live="polite">{count}</span></h3>
-      {cart.length === 0 ? <div className="cart-empty"><ShoppingCart size={36}/><b>Tu próximo equipo te espera</b><p>Agrega tus favoritos y arma tu pedido.</p></div> : cart.map(x => <div className="cart-row" key={x.id}><div><b>{x.nombre}</b><small>{money(x.precio)}</small><div className="qty"><button disabled={busy} aria-label={`Quitar una unidad de ${x.nombre}`} onClick={() => change(x.id, -1)}><Minus size={13}/></button><b>{x.qty}</b><button disabled={busy} aria-label={`Agregar una unidad de ${x.nombre}`} onClick={() => change(x.id, 1)}><Plus size={13}/></button></div></div><button className="remove-item" disabled={busy} aria-label={`Eliminar ${x.nombre} del carrito`} onClick={() => setCart(items => items.filter(i => i.id !== x.id))}><X size={16}/></button></div>)}
+    </div><aside className="card sticky-cart" id="carrito" aria-label={online ? 'Carrito de compras' : 'Detalle de la venta'}><h3><ShoppingCart size={20}/>{online ? 'Tu carrito' : 'Detalle de la venta'}<span className="count" aria-live="polite">{count}</span></h3>
+      {cart.length === 0 ? <p className="cart-empty">{online ? 'Tu carrito está vacío.' : 'Agrega los productos que el cliente eligió.'}</p> : cart.map(x => <div className="cart-row" key={x.id}><div><b>{x.nombre}</b><small>{money(x.precio)}</small><div className="qty"><button disabled={busy} aria-label={`Quitar una unidad de ${x.nombre}`} onClick={() => change(x.id, -1)}><Minus size={13}/></button><b>{x.qty}</b><button disabled={busy} aria-label={`Agregar una unidad de ${x.nombre}`} onClick={() => change(x.id, 1)}><Plus size={13}/></button></div></div><button className="remove-item" disabled={busy} aria-label={`Eliminar ${x.nombre} del carrito`} onClick={() => setCart(items => items.filter(i => i.id !== x.id))}><X size={16}/></button></div>)}
       <div className="total"><span>Total</span><b>{money(total)}</b></div>
       <form className="checkout-form" onSubmit={checkout}>
-        {assisted && <label>Correo de la cuenta Cliente<input type="email" maxLength={150} required value={customerEmail} onChange={event => setCustomerEmail(event.target.value)}/></label>}
         {online ? <><fieldset className="delivery-options" disabled={busy}><legend>¿Cómo quieres recibir tu pedido?</legend>
           <label className={delivery==='RETIRO_SUCURSAL'?'selected':''}><input type="radio" name="tipo_entrega" value="RETIRO_SUCURSAL" checked={delivery==='RETIRO_SUCURSAL'} onChange={e=>setDelivery(e.target.value)}/><Store size={20}/><span><b>Retiro en sucursal</b><small>Antofagasta · Sin costo de retiro</small></span></label>
           <label className={delivery==='DOMICILIO'?'selected':''}><input type="radio" name="tipo_entrega" value="DOMICILIO" checked={delivery==='DOMICILIO'} onChange={e=>setDelivery(e.target.value)}/><Truck size={20}/><span><b>Envío a domicilio</b></span></label>

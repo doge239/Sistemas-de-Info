@@ -122,4 +122,34 @@ WITH ejemplos(numero, sku, dias, cantidad, tipo_entrega, pago) AS (
 UPDATE inventario i SET stock_fisico=i.stock_fisico-salidas.cantidad,actualizado_en=NOW()
 FROM salidas WHERE i.producto_id=salidas.producto_id;
 
+-- Reproduce el punto de partida de la presentación solo en sus solicitudes originales.
+-- Los volúmenes que ya registraron las recepciones conservan sus existencias.
+WITH ejemplos(numero, estado_inicial, horas_decision, horas_recepcion) AS (
+  VALUES (1,'PENDIENTE',3,22), (2,'PENDIENTE',3,32), (3,'PENDIENTE',3,48), (4,'PENDIENTE',3,54),
+         (5,'APROBADA',24,72), (6,'APROBADA',24,82), (7,'APROBADA',24,96),
+         (8,'RECHAZADA',24,120), (9,'RECHAZADA',24,150)
+), recibidas AS (
+  UPDATE solicitud_reposicion s
+  SET estado='RECIBIDA', decidido_por=jefatura.id,
+      decidida_en=s.creada_en+e.horas_decision*INTERVAL '1 hour',
+      recibida_en=s.creada_en+e.horas_recepcion*INTERVAL '1 hour'
+  FROM ejemplos e CROSS JOIN usuario jefatura
+  WHERE jefatura.email='jefatura@demo.test'
+    AND s.observaciones='Solicitud ficticia histórica # '||e.numero
+    AND s.creada_en=TIMESTAMPTZ '2026-12-03 15:59:13.755168+00'-e.numero*INTERVAL '1 day'
+    AND s.estado=e.estado_inicial
+    AND NOT EXISTS (SELECT 1 FROM movimiento_inventario m WHERE m.tipo='RECEPCION'
+                     AND m.motivo IN ('Recepción ficticia completada #'||s.id,'Recepción solicitud #'||s.id))
+  RETURNING s.id,s.solicitado_por,s.recibida_en
+), entradas AS (
+  INSERT INTO movimiento_inventario(producto_id,usuario_id,tipo,cantidad,motivo,creado_en)
+  SELECT d.producto_id,r.solicitado_por,'RECEPCION',d.cantidad,'Recepción ficticia completada #'||r.id,r.recibida_en
+  FROM recibidas r JOIN detalle_reposicion d ON d.solicitud_id=r.id
+  ORDER BY r.id,d.producto_id
+  RETURNING producto_id,cantidad
+)
+UPDATE inventario i SET stock_fisico=i.stock_fisico+totales.unidades,actualizado_en=NOW()
+FROM (SELECT producto_id,SUM(cantidad)::int AS unidades FROM entradas GROUP BY producto_id) totales
+WHERE i.producto_id=totales.producto_id;
+
 COMMIT;

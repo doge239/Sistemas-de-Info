@@ -21,8 +21,10 @@ try {
   await db.query(`INSERT INTO usuario(nombre,email,clave_hash,rol_id) VALUES($1,$2,$3,(SELECT id FROM rol WHERE nombre=$4)) ON CONFLICT(email) DO NOTHING`,[nombre,email,hash,rol]);
  }
  if(process.argv.includes('--presentation')){
-  const sql=await readFile(new URL('./09_datos_presentacion.sql',import.meta.url),'utf8');
-  await db.query(sql);
+  for(const fixture of ['09_datos_presentacion.sql','10_catalogo_ampliado.sql']){
+   const sql=await readFile(new URL(fixture,import.meta.url),'utf8');
+   await db.query(sql);
+  }
  }
  console.log('Cuentas de DEMOSTRACION creadas. Contraseña temporal: Demo2026!');
 } catch(e) {console.error(e);process.exitCode=1;} finally {await db.end();}

@@ -41,25 +41,28 @@ SELECT p.id,
 FROM producto p ON CONFLICT (producto_id) DO NOTHING;
 
 -- Diez solicitudes y diez detalles históricos simulados (las existencias actuales ya reflejan las recepciones previas).
+WITH demo AS (SELECT TIMESTAMPTZ '2026-12-03 15:59:13.755168+00' AS fecha)
 INSERT INTO solicitud_reposicion(proveedor_id,estado,observaciones,creada_en,decidida_en,recibida_en)
 SELECT g,CASE WHEN g<=4 THEN 'PENDIENTE' WHEN g<=7 THEN 'APROBADA' WHEN g<=9 THEN 'RECHAZADA' ELSE 'RECIBIDA' END,
- 'Solicitud ficticia histórica # '||g,NOW()-(g||' days')::interval,
- CASE WHEN g>4 THEN NOW()-((g-1)||' days')::interval ELSE NULL END,
- CASE WHEN g=10 THEN NOW()-INTERVAL '1 hour' ELSE NULL END
-FROM generate_series(1,10) g;
+ 'Solicitud ficticia histórica # '||g,demo.fecha-g*INTERVAL '1 day',
+ CASE WHEN g>4 THEN demo.fecha-(g-1)*INTERVAL '1 day' END,
+ CASE WHEN g=10 THEN demo.fecha-INTERVAL '1 hour' END
+FROM generate_series(1,10) g CROSS JOIN demo;
 INSERT INTO detalle_reposicion(solicitud_id,producto_id,cantidad)
 SELECT s.id,(SELECT p.id FROM producto p WHERE p.proveedor_id=s.proveedor_id ORDER BY p.id LIMIT 1),10
 FROM solicitud_reposicion s WHERE s.id BETWEEN 1 AND 10;
 
 -- 120 ventas + detalles + movimientos ficticios. La tabla venta cumple el mínimo de 100 registros.
+WITH demo AS (SELECT TIMESTAMPTZ '2026-12-03 15:59:13.755168+00' AS fecha)
 INSERT INTO venta(referencia,usuario_id,canal,tipo_entrega,estado,total,creado_en)
 SELECT 'DEMO-'||LPAD(g::text,4,'0'),NULL,
  CASE WHEN g%3=0 THEN 'ONLINE' ELSE 'PRESENCIAL' END,
  CASE WHEN g%3=0 THEN 'RETIRO_SUCURSAL' ELSE NULL END,
  CASE WHEN g%3=0 THEN 'ENTREGADA' ELSE 'CONFIRMADA' END,
- p.precio, NOW()-(g||' hours')::interval
+ p.precio, demo.fecha-g*INTERVAL '1 hour'
 FROM generate_series(1,120) g
 JOIN producto p ON p.id=((g-1)%20)+1
+CROSS JOIN demo
 ON CONFLICT(referencia) DO NOTHING;
 INSERT INTO detalle_venta(venta_id,producto_id,cantidad,precio_unitario)
 SELECT v.id,p.id,1,p.precio FROM venta v

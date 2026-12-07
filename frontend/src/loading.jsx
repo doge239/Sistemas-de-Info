@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {ImageOff} from 'lucide-react';
 
 export function ProductImage({sku, name, priority = false, sizes = '(max-width: 640px) 45vw, 260px'}) {

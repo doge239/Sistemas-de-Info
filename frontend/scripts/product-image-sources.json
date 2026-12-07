@@ -1,0 +1,482 @@
+﻿[
+    {
+        "sku":  "PFA001",
+        "source":  "https://assets.pcfactory.cl/public/foto/58436/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58436",
+        "referenceName":  "Notebook IdeaPad Slim 3i 15.3\" Intel Core 7 350 16GB RAM 512GB SSD Windows 11 Home"
+    },
+    {
+        "sku":  "PFA017",
+        "source":  "https://assets.pcfactory.cl/public/foto/54313/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54313",
+        "referenceName":  "ASUS RTX 4060"
+    },
+    {
+        "sku":  "PFA032",
+        "source":  "https://assets.pcfactory.cl/public/foto/53788/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53788",
+        "referenceName":  "SSD Crucial NVMe"
+    },
+    {
+        "sku":  "PFA045",
+        "source":  "https://assets.pcfactory.cl/public/foto/53867/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53867",
+        "referenceName":  "monitor samsung"
+    },
+    {
+        "sku":  "PFA078",
+        "source":  "https://assets.pcfactory.cl/public/foto/52424/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/52424",
+        "referenceName":  "Teclado Logitech Pro X"
+    },
+    {
+        "sku":  "PFA079",
+        "source":  "https://assets.pcfactory.cl/public/foto/31218/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/31218",
+        "referenceName":  "g502"
+    },
+    {
+        "sku":  "PFA120",
+        "source":  "https://assets.pcfactory.cl/public/foto/55939/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55939",
+        "referenceName":  "Desktop Gear Ryzen 5 8500G DDR5 16GB 480GB SSD"
+    },
+    {
+        "sku":  "PFA133",
+        "source":  "https://assets.pcfactory.cl/public/foto/49536/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/49536",
+        "referenceName":  "AudÃ­fonos Gamer Cloud III Black"
+    },
+    {
+        "sku":  "PFA140",
+        "source":  "https://assets.pcfactory.cl/public/foto/55617/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55617",
+        "referenceName":  "Notebook Vivobook Go 15 AMD Ryzen 5-40 15.6\" FHD 60Hz 8GB 512GB SSD Windows 11 Home Gris E1504FA-BQ4439W"
+    },
+    {
+        "sku":  "PFA141",
+        "source":  "https://assets.pcfactory.cl/public/foto/58165/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58165",
+        "referenceName":  "Notebook Aspire Lite AMD Ryzen 5 3500U AMD Radeon Vega 8 15.6\" 16GB RAM 512GB SSD Windows 11 Home"
+    },
+    {
+        "sku":  "PFA142",
+        "source":  "https://assets.pcfactory.cl/public/foto/56739/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56739",
+        "referenceName":  "Notebook HP 15-FC0287LA AMD Ryzen 7-7730U 15.6\" 60Hz FHD 8GB 512GB SSD Windows 11 Home"
+    },
+    {
+        "sku":  "PFA143",
+        "source":  "https://assets.pcfactory.cl/public/foto/50594/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/50594",
+        "referenceName":  "kingston fury 16"
+    },
+    {
+        "sku":  "PFA144",
+        "source":  "https://assets.pcfactory.cl/public/foto/48644/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/48644",
+        "referenceName":  "Router TP-Link doble banda"
+    },
+    {
+        "sku":  "PFA145",
+        "source":  "https://assets.pcfactory.cl/public/foto/57525/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57525",
+        "referenceName":  "Multifuncional HP"
+    },
+    {
+        "sku":  "PFA146",
+        "source":  "https://assets.pcfactory.cl/public/foto/56296/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56296",
+        "referenceName":  "Antivirus McAfee Total Protection 01 Dispositivo"
+    },
+    {
+        "sku":  "PFA147",
+        "source":  "https://assets.pcfactory.cl/public/foto/53616/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53616",
+        "referenceName":  "Gabinete ATX Frame 4000D ARGB"
+    },
+    {
+        "sku":  "PFA148",
+        "source":  "https://assets.pcfactory.cl/public/foto/54506/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54506",
+        "referenceName":  "Unidad SSD 1TB G5 PCIe 5.0 M.2 NVMe Kingston Fury Renegade"
+    },
+    {
+        "sku":  "PFA149",
+        "source":  "https://assets.pcfactory.cl/public/foto/48509/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/48509",
+        "referenceName":  "MousePad HyperX Pulsefire Mat Mouse Pad Cloth XL"
+    },
+    {
+        "sku":  "PFA150",
+        "source":  "https://assets.pcfactory.cl/public/foto/56741/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56741",
+        "referenceName":  "Webcam C920e Full HD 1080p - Negro"
+    },
+    {
+        "sku":  "PFA151",
+        "source":  "https://assets.pcfactory.cl/public/foto/58383/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58383",
+        "referenceName":  "Monitor Samsung 27\" Odyssey G3 G30H FHD 200Hz"
+    },
+    {
+        "sku":  "PFA152",
+        "source":  "https://assets.pcfactory.cl/public/foto/55552/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55552",
+        "referenceName":  "Notebook Lenovo ThinkPad T14 Gen 6 14″, 16 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA153",
+        "source":  "https://assets.pcfactory.cl/public/foto/56668/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56668",
+        "referenceName":  "Notebook ASUS Vivobook 14 X1404MA, Core 5, 8 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA154",
+        "source":  "https://assets.pcfactory.cl/public/foto/57628/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57628",
+        "referenceName":  "Notebook gamer ASUS V16 16″, RTX 4050, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA155",
+        "source":  "https://assets.pcfactory.cl/public/foto/56743/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56743",
+        "referenceName":  "Notebook HP OmniBook 3 14-hu0050la, 8 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA156",
+        "source":  "https://assets.pcfactory.cl/public/foto/58219/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58219",
+        "referenceName":  "Notebook Acer Aspire Lite 15, Ryzen 5, 8 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA157",
+        "source":  "https://assets.pcfactory.cl/public/foto/56394/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56394",
+        "referenceName":  "Notebook Dell Pro 14, Core Ultra 5, 16 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA158",
+        "source":  "https://assets.pcfactory.cl/public/foto/58307/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58307",
+        "referenceName":  "PC Gamer Esgaming Core i7-14700, RTX 5060 Ti, SSD 1 TB"
+    },
+    {
+        "sku":  "PFA159",
+        "source":  "https://assets.pcfactory.cl/public/foto/55942/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55942",
+        "referenceName":  "PC Gamer Gear Ryzen 5 7600, RTX 5050, SSD 1 TB"
+    },
+    {
+        "sku":  "PFA160",
+        "source":  "https://assets.pcfactory.cl/public/foto/57603/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57603",
+        "referenceName":  "All-in-One ASUS V440VA 23,8″, 16 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA161",
+        "source":  "https://assets.pcfactory.cl/public/foto/56344/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56344",
+        "referenceName":  "All-in-One HP Pro Studio 4 G1 23,8″, 24 GB, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA162",
+        "source":  "https://assets.pcfactory.cl/public/foto/57680/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57680",
+        "referenceName":  "Mini PC HP ProDesk 4 AI G1i, Core Ultra 7, SSD 512 GB"
+    },
+    {
+        "sku":  "PFA163",
+        "source":  "https://assets.pcfactory.cl/public/foto/58512/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58512",
+        "referenceName":  "Apple Mac mini, 16 GB, SSD 256 GB, plata"
+    },
+    {
+        "sku":  "PFA164",
+        "source":  "https://assets.pcfactory.cl/public/foto/58109/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58109",
+        "referenceName":  "Tarjeta gráfica Gigabyte Radeon RX 9070 GRE 12 GB Gaming OC"
+    },
+    {
+        "sku":  "PFA165",
+        "source":  "https://assets.pcfactory.cl/public/foto/54314/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54314",
+        "referenceName":  "Tarjeta gráfica ASUS Dual GeForce RTX 5060 8 GB OC"
+    },
+    {
+        "sku":  "PFA166",
+        "source":  "https://assets.pcfactory.cl/public/foto/51488/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/51488",
+        "referenceName":  "Procesador AMD Ryzen 5 8600G AM5"
+    },
+    {
+        "sku":  "PFA167",
+        "source":  "https://assets.pcfactory.cl/public/foto/44533/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/44533",
+        "referenceName":  "Procesador Intel Core i5-12400 LGA1700"
+    },
+    {
+        "sku":  "PFA168",
+        "source":  "https://assets.pcfactory.cl/public/foto/55623/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55623",
+        "referenceName":  "Placa madre ASUS Prime A520M-K AM4"
+    },
+    {
+        "sku":  "PFA169",
+        "source":  "https://assets.pcfactory.cl/public/foto/57579/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57579",
+        "referenceName":  "Fuente de poder ASUS AP-750G 750 W 80 Plus Gold"
+    },
+    {
+        "sku":  "PFA170",
+        "source":  "https://assets.pcfactory.cl/public/foto/55850/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55850",
+        "referenceName":  "Memoria ADATA XPG DDR5 UDIMM 16 GB"
+    },
+    {
+        "sku":  "PFA171",
+        "source":  "https://assets.pcfactory.cl/public/foto/56375/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56375",
+        "referenceName":  "Disipador Cooler Master Hyper 212 3DHP Black ARGB"
+    },
+    {
+        "sku":  "PFA172",
+        "source":  "https://assets.pcfactory.cl/public/foto/48115/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/48115",
+        "referenceName":  "Control inalámbrico Xbox Velocity Green"
+    },
+    {
+        "sku":  "PFA173",
+        "source":  "https://assets.pcfactory.cl/public/foto/53583/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53583",
+        "referenceName":  "Mousepad Argom Combat XXL negro"
+    },
+    {
+        "sku":  "PFA174",
+        "source":  "https://assets.pcfactory.cl/public/foto/49917/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/49917",
+        "referenceName":  "Audífonos inalámbricos HyperX Cloud Alpha"
+    },
+    {
+        "sku":  "PFA175",
+        "source":  "https://assets.pcfactory.cl/public/foto/54618/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54618",
+        "referenceName":  "Micrófono HyperX QuadCast 2 negro"
+    },
+    {
+        "sku":  "PFA176",
+        "source":  "https://assets.pcfactory.cl/public/foto/59024/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/59024",
+        "referenceName":  "Silla Cougar Fusion One Gold F"
+    },
+    {
+        "sku":  "PFA177",
+        "source":  "https://assets.pcfactory.cl/public/foto/53403/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53403",
+        "referenceName":  "Volante Logitech G29 Driving Force para PlayStation y PC"
+    },
+    {
+        "sku":  "PFA178",
+        "source":  "https://assets.pcfactory.cl/public/foto/52788/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/52788",
+        "referenceName":  "Mouse inalámbrico Logitech Signature M650 blanco"
+    },
+    {
+        "sku":  "PFA179",
+        "source":  "https://assets.pcfactory.cl/public/foto/52791/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/52791",
+        "referenceName":  "Mouse vertical Logitech Lift para zurdos, negro"
+    },
+    {
+        "sku":  "PFA180",
+        "source":  "https://assets.pcfactory.cl/public/foto/52426/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/52426",
+        "referenceName":  "Teclado Logitech Pebble Keys 2 K380s blanco"
+    },
+    {
+        "sku":  "PFA181",
+        "source":  "https://assets.pcfactory.cl/public/foto/51583/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/51583",
+        "referenceName":  "Webcam Gear 2K con enfoque automático"
+    },
+    {
+        "sku":  "PFA182",
+        "source":  "https://assets.pcfactory.cl/public/foto/56115/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56115",
+        "referenceName":  "Parlante portátil LG xboom Grab negro"
+    },
+    {
+        "sku":  "PFA183",
+        "source":  "https://assets.pcfactory.cl/public/foto/52930/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/52930",
+        "referenceName":  "Hub Spektra USB-C con HDMI, DisplayPort y USB 3.0"
+    },
+    {
+        "sku":  "PFA184",
+        "source":  "https://assets.pcfactory.cl/public/foto/54391/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54391",
+        "referenceName":  "Monitor Samsung Essential S3 22″ Full HD IPS 100 Hz"
+    },
+    {
+        "sku":  "PFA185",
+        "source":  "https://assets.pcfactory.cl/public/foto/53866/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53866",
+        "referenceName":  "Monitor curvo Samsung 24″ Full HD VA 100 Hz"
+    },
+    {
+        "sku":  "PFA186",
+        "source":  "https://assets.pcfactory.cl/public/foto/57240/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57240",
+        "referenceName":  "Monitor LG 27″ Full HD IPS 144 Hz"
+    },
+    {
+        "sku":  "PFA187",
+        "source":  "https://assets.pcfactory.cl/public/foto/54421/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54421",
+        "referenceName":  "Monitor ASUS TUF VG27AQL5A 27″ QHD 210 Hz"
+    },
+    {
+        "sku":  "PFA188",
+        "source":  "https://assets.pcfactory.cl/public/foto/56870/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56870",
+        "referenceName":  "Monitor ViewSonic VA220A-H 22″ Full HD 120 Hz"
+    },
+    {
+        "sku":  "PFA189",
+        "source":  "https://assets.pcfactory.cl/public/foto/51305/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/51305",
+        "referenceName":  "Monitor ASUS ProArt PA279CV 27″ 4K IPS"
+    },
+    {
+        "sku":  "PFA190",
+        "source":  "https://assets.pcfactory.cl/public/foto/34293/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/34293",
+        "referenceName":  "Router TP-Link TL-WR820N Wi-Fi 4 N300"
+    },
+    {
+        "sku":  "PFA191",
+        "source":  "https://assets.pcfactory.cl/public/foto/56816/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56816",
+        "referenceName":  "Switch TP-Link TL-SG1008P Gigabit de 8 puertos PoE+"
+    },
+    {
+        "sku":  "PFA192",
+        "source":  "https://assets.pcfactory.cl/public/foto/34311/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/34311",
+        "referenceName":  "Adaptador USB TP-Link Archer T2U Nano AC600"
+    },
+    {
+        "sku":  "PFA193",
+        "source":  "https://assets.pcfactory.cl/public/foto/55352/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/55352",
+        "referenceName":  "Sistema Wi-Fi Mesh TP-Link Deco M4, 2 unidades"
+    },
+    {
+        "sku":  "PFA194",
+        "source":  "https://assets.pcfactory.cl/public/foto/52073/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/52073",
+        "referenceName":  "Repetidor Tenda A18 Wi-Fi 5 AC1200"
+    },
+    {
+        "sku":  "PFA195",
+        "source":  "https://assets.pcfactory.cl/public/foto/54787/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54787",
+        "referenceName":  "Punto de acceso Ubiquiti U6+ Wi-Fi 6"
+    },
+    {
+        "sku":  "PFA196",
+        "source":  "https://assets.pcfactory.cl/public/foto/54507/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54507",
+        "referenceName":  "SSD Kingston NV3 1 TB M.2 NVMe PCIe 4.0"
+    },
+    {
+        "sku":  "PFA197",
+        "source":  "https://assets.pcfactory.cl/public/foto/58375/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58375",
+        "referenceName":  "SSD Macrovip 256 GB SATA III 2,5″"
+    },
+    {
+        "sku":  "PFA198",
+        "source":  "https://assets.pcfactory.cl/public/foto/48097/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/48097",
+        "referenceName":  "Disco externo Toshiba Canvio Basics 2 TB"
+    },
+    {
+        "sku":  "PFA199",
+        "source":  "https://assets.pcfactory.cl/public/foto/54511/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54511",
+        "referenceName":  "Pendrive Kingston DataTraveler Exodia S 64 GB"
+    },
+    {
+        "sku":  "PFA200",
+        "source":  "https://assets.pcfactory.cl/public/foto/54749/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54749",
+        "referenceName":  "Tarjeta Lexar microSDXC 256 GB 633x V30"
+    },
+    {
+        "sku":  "PFA201",
+        "source":  "https://assets.pcfactory.cl/public/foto/58528/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58528",
+        "referenceName":  "Disco duro WD Red Plus NAS 2 TB SATA 3,5″"
+    },
+    {
+        "sku":  "PFA202",
+        "source":  "https://assets.pcfactory.cl/public/foto/56751/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56751",
+        "referenceName":  "Impresora Epson EcoTank L1350 Wi-Fi Direct"
+    },
+    {
+        "sku":  "PFA203",
+        "source":  "https://assets.pcfactory.cl/public/foto/57364/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/57364",
+        "referenceName":  "Impresora térmica Epson TM-T20IVL USB y serial"
+    },
+    {
+        "sku":  "PFA204",
+        "source":  "https://assets.pcfactory.cl/public/foto/58349/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/58349",
+        "referenceName":  "Impresora HP Smart Tank 210 Wi-Fi"
+    },
+    {
+        "sku":  "PFA205",
+        "source":  "https://assets.pcfactory.cl/public/foto/45077/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/45077",
+        "referenceName":  "Impresora de etiquetas Zebra ZD22042"
+    },
+    {
+        "sku":  "PFA206",
+        "source":  "https://assets.pcfactory.cl/public/foto/26169/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/26169",
+        "referenceName":  "Impresora de etiquetas Brother QL-800"
+    },
+    {
+        "sku":  "PFA207",
+        "source":  "https://assets.pcfactory.cl/public/foto/56298/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/56298",
+        "referenceName":  "McAfee Total Protection para 5 dispositivos"
+    },
+    {
+        "sku":  "PFA208",
+        "source":  "https://assets.pcfactory.cl/public/foto/54434/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54434",
+        "referenceName":  "Microsoft 365 Personal, suscripción de 12 meses"
+    },
+    {
+        "sku":  "PFA209",
+        "source":  "https://assets.pcfactory.cl/public/foto/54435/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/54435",
+        "referenceName":  "Microsoft 365 Family, suscripción de 12 meses"
+    },
+    {
+        "sku":  "PFA210",
+        "source":  "https://assets.pcfactory.cl/public/foto/53209/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/53209",
+        "referenceName":  "Microsoft Office Home 2024, licencia digital"
+    },
+    {
+        "sku":  "PFA211",
+        "source":  "https://assets.pcfactory.cl/public/foto/51751/1_1000.jpg",
+        "product":  "https://www.pcfactory.cl/producto/51751",
+        "referenceName":  "Kaspersky Standard para 1 dispositivo, 1 año"
+    }
+]

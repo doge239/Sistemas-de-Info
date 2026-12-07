@@ -36,7 +36,7 @@ services:
     pull_policy: never
     environment:
       PGPASSWORD: pcfactory-local
-    command: ["psql", "-h", "db", "-U", "pcfactory", "-d", "pcfactory", "-v", "ON_ERROR_STOP=1", "-f", "/docker-entrypoint-initdb.d/08_powerbi.sql"]
+    command: ["psql", "-h", "db", "-U", "pcfactory", "-d", "pcfactory", "-v", "ON_ERROR_STOP=1", "-f", "/opt/pcfactory/08_powerbi.sql"]
     depends_on:
       db:
         condition: service_healthy

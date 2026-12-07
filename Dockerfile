@@ -1,5 +1,6 @@
 FROM postgres:17-alpine AS local-db
-COPY database/*.sql database/local/*.sql /docker-entrypoint-initdb.d/
+COPY database/01_schema.sql database/02_demo.sql database/05_paginacion.sql /docker-entrypoint-initdb.d/
+COPY database/local/08_powerbi.sql /opt/pcfactory/08_powerbi.sql
 
 FROM node:22-alpine AS frontend-build
 WORKDIR /frontend
@@ -17,7 +18,7 @@ COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY backend/src.js backend/app.js backend/pagination.js backend/delivery.js ./
 COPY --from=frontend-build /frontend/dist ./public
-COPY backend/scripts/seedUsers.js database/demo/09_datos_presentacion.sql ./scripts/
+COPY backend/scripts/seedUsers.js database/demo/09_datos_presentacion.sql database/demo/10_catalogo_ampliado.sql ./scripts/
 USER node
 EXPOSE 4000
 CMD ["node", "src.js"]

@@ -80,7 +80,7 @@ const listProducts = includeInventory => wrap(async(req,res)=>{
  ${from}`,countSql:`SELECT COUNT(*) total ${from}`,params:[filtro,categoria,proveedor],order}));
 });
 app.get('/api/productos',listProducts(false));
-app.get('/api/inventario',auth,roles(R.ADMIN,R.STORE,R.BOSS),listProducts(true));
+app.get('/api/inventario',auth,roles(R.ADMIN,R.STORE),listProducts(true));
 let categoryCache;
 app.get('/api/categorias',wrap(async(_req,res)=>{
  if(!categoryCache||categoryCache.expires<Date.now()){
@@ -117,18 +117,8 @@ function validateItems(items){
 async function createSale(req,canal){
  const items=validateItems(req.body.items),pago=canal==='PRESENCIAL'?text(req.body.metodo_pago).toUpperCase():null;
  const entrega=deliveryFor(req.body,canal);
- const assisted=canal==='ONLINE'&&req.user.rol===R.SELLER;
- const customerEmail=text(req.body.cliente_email).toLowerCase();
- if(assisted&&(!/^\S+@\S+\.\S+$/.test(customerEmail)||customerEmail.length>150))fail('Ingresa el correo de una cuenta Cliente activa');
  if(canal==='PRESENCIAL'&&!['EFECTIVO','TARJETA','TRANSFERENCIA','OTRO'].includes(pago))fail('Selecciona un método de pago válido');
  return tx(async c=>{
-  let ownerId=req.user.id;
-  if(assisted){
-   const {rows:[customer]}=await c.query(`SELECT u.id FROM usuario u JOIN rol r ON r.id=u.rol_id
-    WHERE u.email=$1 AND u.activo AND r.nombre=$2 FOR SHARE OF u`,[customerEmail,R.CLIENT]);
-   if(!customer)fail('No se encontró una cuenta Cliente activa para ese correo',404);
-   ownerId=customer.id;
-  }
   const priced=[];
   for(const [id,cantidad] of items){
    const {rows}=await c.query(stockSql,[id]); const p=rows[0];
@@ -138,7 +128,7 @@ async function createSale(req,canal){
   }
   const total=priced.reduce((sum,p)=>sum+p.cantidad*p.precio,0);
   const {rows:[sale]}=await c.query(`INSERT INTO venta(usuario_id,canal,estado,metodo_pago,total,tipo_entrega,datos_entrega) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-    [ownerId,canal,canal==='PRESENCIAL'?'CONFIRMADA':'PENDIENTE',pago,total,entrega.tipo,entrega.datos]);
+    [req.user.id,canal,canal==='PRESENCIAL'?'CONFIRMADA':'PENDIENTE',pago,total,entrega.tipo,entrega.datos]);
   for(const p of priced){
    await c.query('INSERT INTO detalle_venta(venta_id,producto_id,cantidad,precio_unitario) VALUES($1,$2,$3,$4)',[sale.id,p.id,p.cantidad,p.precio]);
    if(canal==='PRESENCIAL')await c.query('UPDATE inventario SET stock_fisico=stock_fisico-$1,actualizado_en=NOW() WHERE producto_id=$2',[p.cantidad,p.id]);
@@ -150,15 +140,32 @@ async function createSale(req,canal){
  });
 }
 app.post('/api/ventas/presencial',auth,roles(R.SELLER),wrap(async(req,res)=>res.status(201).json(await createSale(req,'PRESENCIAL'))));
-app.post('/api/pedidos/online',auth,roles(R.CLIENT,R.SELLER),wrap(async(req,res)=>res.status(201).json(await createSale(req,'ONLINE'))));
-app.get('/api/pedidos/mios',auth,roles(R.CLIENT),wrap(async(req,res)=>{
- res.json(await readPage(req.query,q,{sql:`SELECT id,canal,estado,total,creado_en,tipo_entrega,datos_entrega FROM venta WHERE usuario_id=$1 AND canal='ONLINE'`,
- countSql:`SELECT COUNT(*) total FROM venta WHERE usuario_id=$1 AND canal='ONLINE'`,params:[req.user.id],order:'id DESC'}));
+app.get('/api/ventas/mias',auth,roles(R.SELLER),wrap(async(req,res)=>{
+ const where="WHERE usuario_id=$1 AND canal='PRESENCIAL'";
+ res.json(await readPage(req.query,q,{
+  sql:`SELECT id,creado_en,metodo_pago,total FROM venta ${where}`,
+  countSql:`SELECT COUNT(*) total FROM venta ${where}`,
+  params:[req.user.id],order:'creado_en DESC,id DESC'
+ }));
 }));
-app.get('/api/pedidos',auth,roles(R.ADMIN,R.STORE,R.BOSS,R.SELLER),wrap(async(req,res)=>{
+app.post('/api/pedidos/online',auth,roles(R.CLIENT),wrap(async(req,res)=>res.status(201).json(await createSale(req,'ONLINE'))));
+function orderView(value){
+ const view=text(value);
+ if(view==='')return '';
+ if(view==='activos')return " AND estado IN ('PENDIENTE','PREPARANDO','LISTO','EN_DESPACHO')";
+ if(view==='finalizados')return " AND estado IN ('ENTREGADA','CANCELADA')";
+ fail('Vista de pedidos inválida');
+}
+app.get('/api/pedidos/mios',auth,roles(R.CLIENT),wrap(async(req,res)=>{
+ const where=`WHERE usuario_id=$1 AND canal='ONLINE'${orderView(req.query.vista)}`;
+ res.json(await readPage(req.query,q,{sql:`SELECT id,canal,estado,total,creado_en,tipo_entrega,datos_entrega FROM venta ${where}`,
+ countSql:`SELECT COUNT(*) total FROM venta ${where}`,params:[req.user.id],order:'id DESC'}));
+}));
+app.get('/api/pedidos',auth,roles(R.ADMIN,R.STORE),wrap(async(req,res)=>{
+ const view=orderView(req.query.vista);
  res.json(await readPage(req.query,q,{sql:`SELECT v.id,v.estado,v.total,v.creado_en,v.tipo_entrega,v.datos_entrega,u.nombre cliente
- FROM venta v LEFT JOIN usuario u ON u.id=v.usuario_id WHERE v.canal='ONLINE'`,
- countSql:`SELECT COUNT(*) total FROM venta WHERE canal='ONLINE'`,order:'v.id DESC'}));
+ FROM venta v LEFT JOIN usuario u ON u.id=v.usuario_id WHERE v.canal='ONLINE'${view}`,
+ countSql:`SELECT COUNT(*) total FROM venta WHERE canal='ONLINE'${view}`,order:'v.id DESC'}));
 }));
 app.patch('/api/pedidos/:id/estado',auth,roles(R.STORE),wrap(async(req,res)=>{
  const id=posInt(req.params.id),nuevo=text(req.body.estado).toUpperCase();if(!id||!['PREPARANDO','LISTO','EN_DESPACHO','ENTREGADA','CANCELADA'].includes(nuevo))fail('Estado inválido');
@@ -182,7 +189,7 @@ app.patch('/api/pedidos/:id/estado',auth,roles(R.STORE),wrap(async(req,res)=>{
   const {rows:[updated]}=await c.query(`UPDATE venta SET estado=$1,actualizado_en=NOW() WHERE id=$2 RETURNING *`,[nuevo,id]);return updated;
  });res.json(out);
 }));
-app.get('/api/movimientos',auth,roles(R.ADMIN,R.STORE,R.BOSS),wrap(async(req,res)=>{
+app.get('/api/movimientos',auth,roles(R.ADMIN,R.STORE),wrap(async(req,res)=>{
  res.json(await readPage(req.query,q,{sql:`SELECT m.id,m.tipo,m.cantidad,m.motivo,m.creado_en,p.nombre producto,u.nombre usuario
  FROM movimiento_inventario m JOIN producto p ON p.id=m.producto_id LEFT JOIN usuario u ON u.id=m.usuario_id`,
  countSql:'SELECT COUNT(*) total FROM movimiento_inventario',order:'m.id DESC'}));
@@ -200,12 +207,15 @@ app.post('/api/inventario/ajuste',auth,roles(R.STORE),wrap(async(req,res)=>{
  });res.json(updated);
 }));
 app.get('/api/reposiciones',auth,roles(R.ADMIN,R.STORE,R.BOSS),wrap(async(req,res)=>{
+ const estado=text(req.query.estado);
+ if(estado && !['PENDIENTE','APROBADA','RECHAZADA','RECIBIDA'].includes(estado))fail('Estado de reposición inválido');
  res.json(await readPage(req.query,q,{sql:`SELECT s.id,s.estado,s.observaciones,s.creada_en,p.nombre proveedor,
   COALESCE(details.detalle,'') detalle
  FROM solicitud_reposicion s JOIN proveedor p ON p.id=s.proveedor_id
  LEFT JOIN LATERAL (SELECT STRING_AGG(pr.nombre||' ×'||d.cantidad,', ' ORDER BY pr.nombre) detalle
- FROM detalle_reposicion d JOIN producto pr ON pr.id=d.producto_id WHERE d.solicitud_id=s.id) details ON TRUE`,countSql:`SELECT COUNT(*) total,COUNT(*) FILTER(WHERE estado='PENDIENTE') pendientes,
- COUNT(*) FILTER(WHERE estado='APROBADA') aprobadas FROM solicitud_reposicion`,order:'s.id DESC'}));
+ FROM detalle_reposicion d JOIN producto pr ON pr.id=d.producto_id WHERE d.solicitud_id=s.id) details ON TRUE
+ WHERE ($1='' OR s.estado::text=$1)`,countSql:`SELECT COUNT(*) FILTER(WHERE $1='' OR estado::text=$1) total,COUNT(*) FILTER(WHERE estado='PENDIENTE') pendientes,
+ COUNT(*) FILTER(WHERE estado='APROBADA') aprobadas FROM solicitud_reposicion`,params:[estado],order:'s.id DESC'}));
 }));
 app.post('/api/reposiciones',auth,roles(R.STORE),wrap(async(req,res)=>{
  const proveedor=posInt(req.body.proveedor_id),items=validateItems(req.body.items),observaciones=text(req.body.observaciones);

@@ -40,17 +40,34 @@ test('Administración supervisa y gestiona cuentas sin ejecutar operaciones de o
  }
  assert.ok(!f.calls.some(call=>call.sql==='BEGIN'));
 });
-test('Vendedor puede reservar a nombre de un cliente y queda registrado en el movimiento',async t=>{
- const f=await fixture(t,{rol:'VENDEDOR',handle:sql=>{
-  if(sql.includes('FOR SHARE OF u'))return result([{id:5}]);
-  if(sql.includes('FOR UPDATE OF i'))return result([{id:1,nombre:'Notebook',stock_fisico:3,stock_reservado:0,precio:500}]);
-  if(sql.startsWith('INSERT INTO venta'))return result([{id:10}]);
-  return result();
- }});
- const pedido=await f.request('/pedidos/online',{body:{cliente_email:'cliente@demo.test',items:[{producto_id:1,cantidad:1}]}});
- assert.equal(pedido.status,201);
- assert.equal(f.calls.find(call=>call.sql.startsWith('INSERT INTO venta')).args[0],5);
- assert.equal(f.calls.find(call=>call.sql.startsWith('INSERT INTO movimiento_inventario')).args[1],1);
+test('Vendedor consulta el catálogo y la reserva online corresponde al Cliente',async t=>{
+ const f=await fixture(t,{rol:'VENDEDOR',handle:sql=>sql.startsWith('SELECT COUNT(*)')?result([{total:0}]):result()});
+ assert.equal((await f.request('/productos',{method:'GET'})).status,200);
+ assert.equal((await f.request('/pedidos/online',{body:{items:[{producto_id:1,cantidad:1}]}})).status,403);
+ assert.equal((await f.request('/pedidos',{method:'GET'})).status,403);
+ assert.equal((await f.request('/pedidos/mios',{method:'GET'})).status,403);
+ assert.equal((await f.request('/inventario',{method:'GET'})).status,403);
+ assert.ok(!f.calls.some(call=>call.sql==='BEGIN'));
+});
+test('Mis ventas se limita a ventas presenciales de la cuenta autenticada',async t=>{
+ const f=await fixture(t,{rol:'VENDEDOR',handle:sql=>sql.startsWith('SELECT COUNT(*)')?result([{total:1}]):result([{id:17,total:1000}])});
+ const history=await f.request('/ventas/mias?usuario_id=42&page=1&pageSize=5',{method:'GET'});
+ assert.equal(history.status,200);
+ assert.deepEqual(history.data.items,[{id:17,total:1000}]);
+ const [sales,count]=f.calls.filter(call=>call.sql.includes('FROM venta'));
+ for(const query of [sales,count])assert.match(query.sql,/WHERE usuario_id=\$1 AND canal='PRESENCIAL'/);
+ assert.deepEqual(sales.args,[1,5,0]);
+ assert.deepEqual(count.args,[1]);
+ const client=await fixture(t,{rol:'CLIENTE'});
+ assert.equal((await client.request('/ventas/mias',{method:'GET'})).status,403);
+});
+test('Jefatura consulta indicadores y reposiciones con permisos de supervisión',async t=>{
+ const f=await fixture(t,{rol:'JEFATURA',handle:()=>result([{total:0}])});
+ assert.equal((await f.request('/indicadores',{method:'GET'})).status,200);
+ assert.equal((await f.request('/reposiciones',{method:'GET'})).status,200);
+ for(const endpoint of ['/pedidos','/inventario','/movimientos','/usuarios']){
+  assert.equal((await f.request(endpoint,{method:'GET'})).status,403,endpoint);
+ }
 });
 for(const [rol,path,body] of [['CLIENTE','/inventario/ajuste',{}],['BODEGA','/reposiciones/1/decision',{estado:'APROBADA'}],['JEFATURA','/reposiciones/1/recepcion',{}],['VENDEDOR','/pedidos/1/estado',{estado:'PREPARANDO'}],['VENDEDOR','/pedidos/1/estado',{estado:'LISTO'}]]){
  test(`${rol} no puede ejecutar ${path} ${body.estado||''}`,async t=>{const f=await fixture(t,{rol});assert.equal((await f.request(path,{method:path.includes('decision')||path.includes('estado')?'PATCH':'POST',body})).status,403);});

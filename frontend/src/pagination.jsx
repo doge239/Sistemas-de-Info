@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {ChevronLeft, ChevronRight, Search} from 'lucide-react';
 import {api, errMsg} from './api';
 

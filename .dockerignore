@@ -4,10 +4,9 @@
 **/dist
 **/.env
 **/.env.*
-evidencias
 frontend/scripts
 backend/scripts/*
 !backend/scripts/seedUsers.js
-**/*.test.js
+**/test
 **/__pycache__
 *.log

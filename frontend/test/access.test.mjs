@@ -14,7 +14,7 @@ async function until(fn){for(let n=0;n<100;n++){const value=await fn();if(value)
 
 test('catálogo público, login opcional, carrito y permisos de navegación',{skip:!browser,timeout:45000},async t=>{
  assert.ok(existsSync('dist/index.html'),'Ejecuta npm run build antes de esta prueba');
- let role='CLIENTE',failLogin=false,expireOrder=false,orders=0;
+ let role='CLIENTE',failLogin=false,expireOrder=false,orders=0,sale;
  const user=()=>({id:1,nombre:'Cliente Prueba',email:'cliente@demo.test',rol:role});
  const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
@@ -25,10 +25,17 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
     data={items,total:20,page:1,pageSize:10,totalPages:2};
    }
    else if(url.pathname==='/api/indicadores')data={stock:{},ventas:{},pedidos:{},reposiciones:{},semanal:[]};
-   else if(url.pathname==='/api/pedidos/mios')data={items:[],total:0,page:1,pageSize:10,totalPages:1};
+   else if(['/api/pedidos/mios','/api/usuarios'].includes(url.pathname))data={items:[],total:0,page:1,pageSize:10,totalPages:1,summary:{}};
    else if(url.pathname==='/api/auth/login'){if(failLogin){status=401;data={error:'Credenciales incorrectas'};}else data={token:'valid',usuario:user()};}
    else if(url.pathname==='/api/auth/me'){if(req.headers.authorization!=='Bearer valid'){status=401;data={error:'Sesión vencida'};}else data=user();}
    else if(url.pathname==='/api/pedidos/online'){if(expireOrder){status=401;data={error:'Sesión vencida'};}else{orders++;data={id:123,total:1000};status=201;}}
+   else if(url.pathname==='/api/ventas/presencial'){
+    const chunks=[];
+    for await(const chunk of req)chunks.push(chunk);
+    sale=JSON.parse(Buffer.concat(chunks).toString());
+    data={id:124,total:1000};status=201;
+   }
+   else if(url.pathname==='/api/ventas/mias')data={items:sale?[{id:124,creado_en:'2026-12-07T12:30:00Z',metodo_pago:sale.metodo_pago,total:1000}]:[],total:sale?1:0,page:1,pageSize:10,totalPages:1};
    res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));return;
   }
   const path=resolve('dist','.'+decodeURIComponent(url.pathname));
@@ -129,12 +136,32 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
  role='VENDEDOR';
  await click('.store-header .account-button');
  await submitLogin();
- await click('[aria-label="Registrar pedido"]');
- await click('.product-card .btn');
- await evaluate(`document.querySelector('.checkout-form input[type=email]').value='cliente@demo.test'`);
+ await until(()=>evaluate(`Boolean(document.querySelector('.storefront[data-role="VENDEDOR"] .product-card'))`));
+ assert.equal(await evaluate(`Boolean(document.querySelector('.store-hero') && document.querySelector('.store-search'))`),true);
+ assert.equal(await evaluate(`Boolean(document.querySelector('.featured-categories') && document.querySelector('.categories-toggle'))`),true);
+ assert.equal(await evaluate(`Boolean(document.querySelector('.workspace-shell') || document.querySelector('.delivery-options'))`),false);
+ assert.equal(await evaluate(`document.querySelector('.cart-row')`),null);
+ await click('.product-card button[aria-label="Agregar Notebook de prueba"]');
+ await evaluate(`(() => {
+  const payment=document.querySelector('.checkout-form select');
+  payment.value='TARJETA';
+  payment.dispatchEvent(new Event('change',{bubbles:true}));
+ })()`);
  await click('.checkout-button');
- await until(async()=>(await text()).includes('Pedido para retiro confirmado'));
- assert.equal(orders,2);
+ await until(async()=>(await text()).includes('Venta confirmada'));
+ assert.deepEqual(sale,{items:[{producto_id:'1',cantidad:1}],metodo_pago:'TARJETA'});
+ assert.equal(orders,1);
+ await click('.store-header .account-button');
+ await until(async()=>(await text()).includes('Venta #124'));
+ assert.equal(await evaluate(`document.querySelector('.store-history-summary').textContent`),'Medio de pago · Tarjeta');
+ await click('.store-history-title button');
+ assert.equal(await evaluate(`document.querySelector('#productos').parentElement.hidden`),false);
+ await click('.logout-button');
+ role='JEFATURA';
+ await click('.store-header .account-button');
+ await submitLogin();
+ await until(async()=>(await text()).includes('Indicadores e informes'));
+ assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.sidebar .nav-link'),button=>button.getAttribute('aria-label'))`),['Indicadores e informes','Decisiones de reposición']);
  await evaluate("localStorage.setItem('pcf_token','expired')");
  await open();
  await until(()=>evaluate("Boolean(document.querySelector('.store-header .account-button'))"));
