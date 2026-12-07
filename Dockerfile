@@ -1,3 +1,6 @@
+FROM postgres:17-alpine AS local-db
+COPY database/*.sql database/local/*.sql /docker-entrypoint-initdb.d/
+
 FROM node:22-alpine AS frontend-build
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -7,13 +10,14 @@ COPY frontend/src ./src
 COPY frontend/public ./public
 RUN npm run build
 
-FROM node:22-alpine AS runtime
+FROM node:22-alpine AS local-app
 ENV NODE_ENV=production
 WORKDIR /app
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
-COPY backend/src.js backend/pagination.js backend/delivery.js ./
+COPY backend/src.js backend/app.js backend/pagination.js backend/delivery.js ./
 COPY --from=frontend-build /frontend/dist ./public
+COPY backend/scripts/seedUsers.js database/demo/09_datos_presentacion.sql ./scripts/
 USER node
 EXPOSE 4000
 CMD ["node", "src.js"]

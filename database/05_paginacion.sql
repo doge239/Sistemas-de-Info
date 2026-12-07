@@ -1,5 +1,5 @@
 -- Índices no destructivos para filtros, orden y pedidos por cliente.
--- Se pueden ejecutar sobre una base Supabase que ya tenga datos.
+-- Se pueden ejecutar sobre una base local que ya tenga datos.
 BEGIN;
 CREATE INDEX IF NOT EXISTS idx_producto_activo_precio_id ON producto(precio,id) WHERE activo;
 CREATE INDEX IF NOT EXISTS idx_producto_activo_categoria_id ON producto(categoria_id,id) WHERE activo;

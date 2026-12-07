@@ -1,0 +1,72 @@
+name: pcfactory-local
+
+services:
+  db:
+    image: pcfactory-local-db:demo
+    build:
+      context: .
+      target: local-db
+    pull_policy: never
+    environment:
+      POSTGRES_DB: pcfactory
+      POSTGRES_USER: pcfactory
+      POSTGRES_PASSWORD: pcfactory-local
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pcfactory -d pcfactory"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  seed:
+    image: pcfactory-local-app:demo
+    pull_policy: never
+    command: ["node", "scripts/seedUsers.js", "--presentation"]
+    environment:
+      DATABASE_URL: postgresql://pcfactory:pcfactory-local@db:5432/pcfactory
+    depends_on:
+      db:
+        condition: service_healthy
+
+  analytics:
+    image: pcfactory-local-db:demo
+    pull_policy: never
+    environment:
+      PGPASSWORD: pcfactory-local
+    command: ["psql", "-h", "db", "-U", "pcfactory", "-d", "pcfactory", "-v", "ON_ERROR_STOP=1", "-f", "/docker-entrypoint-initdb.d/08_powerbi.sql"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: pcfactory-local-app:demo
+    build:
+      context: .
+      target: local-app
+    pull_policy: never
+    environment:
+      DATABASE_URL: postgresql://pcfactory:pcfactory-local@db:5432/pcfactory
+      JWT_SECRET: pcfactory-demo-local-session-secret
+      HOST: 0.0.0.0
+      PORT: 4000
+      FRONTEND_ORIGIN: http://127.0.0.1:4000
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+      analytics:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/salud').then(response => { if (!response.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

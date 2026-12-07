@@ -30,6 +30,28 @@ test('catálogo público sin sesión',async t=>{const f=await fixture(t,{handle:
 test('pedido sin sesión es 401',async t=>{const f=await fixture(t);assert.equal((await f.request('/pedidos/online',{auth:false,body:{}})).status,401);});
 test('cuenta desactivada invalida un token existente',async t=>{const f=await fixture(t,{active:false});assert.equal((await f.request('/pedidos/mios',{method:'GET'})).status,401);});
 test('permisos actuales prevalecen sobre el rol del token',async t=>{const f=await fixture(t,{rol:'CLIENTE'});assert.equal((await f.request('/usuarios',{method:'GET'})).status,403);});
+test('Administración supervisa y gestiona cuentas sin ejecutar operaciones de otros perfiles',async t=>{
+ const f=await fixture(t,{rol:'ADMINISTRADOR'});
+ for(const [path,method] of [
+  ['/ventas/presencial','POST'], ['/pedidos/online','POST'], ['/pedidos/1/estado','PATCH'],
+  ['/inventario/ajuste','POST'], ['/reposiciones','POST'], ['/reposiciones/1/decision','PATCH'], ['/reposiciones/1/recepcion','POST']
+ ]){
+  assert.equal((await f.request(path,{method,body:{}})).status,403,path);
+ }
+ assert.ok(!f.calls.some(call=>call.sql==='BEGIN'));
+});
+test('Vendedor puede reservar a nombre de un cliente y queda registrado en el movimiento',async t=>{
+ const f=await fixture(t,{rol:'VENDEDOR',handle:sql=>{
+  if(sql.includes('FOR SHARE OF u'))return result([{id:5}]);
+  if(sql.includes('FOR UPDATE OF i'))return result([{id:1,nombre:'Notebook',stock_fisico:3,stock_reservado:0,precio:500}]);
+  if(sql.startsWith('INSERT INTO venta'))return result([{id:10}]);
+  return result();
+ }});
+ const pedido=await f.request('/pedidos/online',{body:{cliente_email:'cliente@demo.test',items:[{producto_id:1,cantidad:1}]}});
+ assert.equal(pedido.status,201);
+ assert.equal(f.calls.find(call=>call.sql.startsWith('INSERT INTO venta')).args[0],5);
+ assert.equal(f.calls.find(call=>call.sql.startsWith('INSERT INTO movimiento_inventario')).args[1],1);
+});
 for(const [rol,path,body] of [['CLIENTE','/inventario/ajuste',{}],['BODEGA','/reposiciones/1/decision',{estado:'APROBADA'}],['JEFATURA','/reposiciones/1/recepcion',{}],['VENDEDOR','/pedidos/1/estado',{estado:'PREPARANDO'}],['VENDEDOR','/pedidos/1/estado',{estado:'LISTO'}]]){
  test(`${rol} no puede ejecutar ${path} ${body.estado||''}`,async t=>{const f=await fixture(t,{rol});assert.equal((await f.request(path,{method:path.includes('decision')||path.includes('estado')?'PATCH':'POST',body})).status,403);});
 }

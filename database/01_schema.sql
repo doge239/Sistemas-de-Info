@@ -1,5 +1,5 @@
 -- PC FACTORY ANTOFAGASTA | ENTREGABLE 3
--- Ejecutar en el SQL Editor de un proyecto Supabase NUEVO (base predeterminada: postgres).
+-- Docker ejecuta este esquema al inicializar un volumen vacío de PostgreSQL.
 BEGIN;
 CREATE TABLE IF NOT EXISTS rol (
   id BIGSERIAL PRIMARY KEY,
@@ -128,9 +128,7 @@ SELECT s.id AS solicitud_id,s.estado,s.creada_en,s.decidida_en,s.recibida_en,
 FROM solicitud_reposicion s JOIN detalle_reposicion d ON d.solicitud_id=s.id
 JOIN proveedor pr ON pr.id=s.proveedor_id;
 
--- SUPABASE: impedir que la API pública consulte/escriba tablas de este prototipo.
--- El único punto de acceso del frontend será Node.js (PostgreSQL privado por DATABASE_URL).
--- NO crear políticas anon ni authenticated mientras se utilice JWT propio en Node.js.
+-- La API accede como propietaria y Power BI recibe acceso explícito al esquema analítico.
 DO $$
 DECLARE tabla TEXT;
 BEGIN
@@ -139,11 +137,11 @@ BEGIN
     'detalle_venta','movimiento_inventario','solicitud_reposicion','detalle_reposicion'
   ] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tabla);
-    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', tabla);
+    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', tabla);
   END LOOP;
 END $$;
-REVOKE ALL ON TABLE public.vw_stock,public.vw_ventas_powerbi,public.vw_reposiciones_powerbi FROM anon, authenticated;
+REVOKE ALL ON TABLE public.vw_stock,public.vw_ventas_powerbi,public.vw_reposiciones_powerbi FROM PUBLIC;
 -- No exponer secuencias de identificadores.
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
 
 COMMIT;

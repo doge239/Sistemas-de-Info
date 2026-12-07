@@ -1,5 +1,5 @@
 // Prueba en Chrome/Chromium contra el build local y una API simulada.
-// No usa credenciales ni modifica Supabase. Ejecutar después de npm run build.
+// Usa respuestas simuladas de la API. Ejecutar después de npm run build.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -20,7 +20,12 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/')){
    let data=[],status=200;
-   if(url.pathname==='/api/productos')data=Array.from({length:20},(_,i)=>({id:String(i+1),sku:'TEST'+i,nombre:i===0?'Notebook de prueba':'Producto adicional '+i,categoria:'Notebooks',precio:1000,disponible:10,estado:'En stock'}));
+   if(url.pathname==='/api/productos'){
+    const items=Array.from({length:10},(_,i)=>({id:String(i+1),sku:'TEST'+i,nombre:i===0?'Notebook de prueba':'Producto adicional '+i,categoria:'Notebooks',precio:1000,disponible:10,estado:'En stock'}));
+    data={items,total:20,page:1,pageSize:10,totalPages:2};
+   }
+   else if(url.pathname==='/api/indicadores')data={stock:{},ventas:{},pedidos:{},reposiciones:{},semanal:[]};
+   else if(url.pathname==='/api/pedidos/mios')data={items:[],total:0,page:1,pageSize:10,totalPages:1};
    else if(url.pathname==='/api/auth/login'){if(failLogin){status=401;data={error:'Credenciales incorrectas'};}else data={token:'valid',usuario:user()};}
    else if(url.pathname==='/api/auth/me'){if(req.headers.authorization!=='Bearer valid'){status=401;data={error:'Sesión vencida'};}else data=user();}
    else if(url.pathname==='/api/pedidos/online'){if(expireOrder){status=401;data={error:'Sesión vencida'};}else{orders++;data={id:123,total:1000};status=201;}}
@@ -48,7 +53,20 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
  ws.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.method==='Runtime.exceptionThrown')errors.push(data.params.exceptionDetails.text);if(data.id){const p=pending.get(data.id);pending.delete(data.id);data.error?p.reject(Error(data.error.message)):p.resolve(data.result);}});
  const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));});
  const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
- const click=async selector=>{if(selector==='.sticky-cart .btn'&&!await evaluate("document.querySelector('.cart-popover').matches(':popover-open')"))await evaluate("document.querySelector('.cart-toggle').click()");assert.ok(await evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`),`Falta ${selector}`);await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);};
+ const click=async selector=>{
+  const query=`document.querySelector(${JSON.stringify(selector)})`;
+  await until(()=>evaluate(`Boolean(${query})`));
+  await evaluate(`${query}.click()`);
+ };
+ const submitLogin=()=>evaluate(`(() => {
+  const form=document.querySelector('.login-card');
+  form.querySelector('input[type=email]').value='cliente@demo.test';
+  form.querySelector('input[type=password]').value='Demo2026!';
+  for(const input of form.querySelectorAll('input')){
+   input.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  form.requestSubmit();
+ })()`);
  const text=()=>evaluate('document.body.innerText');
  const open=()=>send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`});
  await send('Runtime.enable');
@@ -59,60 +77,68 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
  assert.equal(await evaluate("Boolean(document.querySelector('[aria-label=\"Usuarios y roles\"]'))"),false);
  await click('.product-card .btn');
  assert.equal(await evaluate("document.querySelector('.cart-row .qty b').textContent"),'1');
- assert.match(await evaluate("document.querySelector('.product-card .btn').textContent"),/1 en carrito/);
- assert.equal(await evaluate("document.querySelectorAll('.cart-popover').length"),1,'Un solo carrito');
- assert.equal(await evaluate("document.querySelector('.cart-toggle .count').textContent"),'1');
- assert.equal(await evaluate("document.querySelector('.cart-popover').matches(':popover-open')"),false);
- await click('.cart-toggle');
- assert.equal(await evaluate("document.querySelector('.cart-popover').matches(':popover-open')"),true);
+ assert.equal(await evaluate("document.querySelector('.product-quantity input').value"),'1');
+ assert.equal(await evaluate("document.querySelectorAll('#carrito').length"),1);
+ assert.equal(await evaluate("document.querySelector('.header-cart span').textContent"),'1');
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- assert.ok(await evaluate("document.querySelector('.cart-popover').getBoundingClientRect().top>=0 && document.querySelector('.cart-popover').getBoundingClientRect().bottom<=innerHeight"),'Carrito visible completo en m?vil');
- assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Sin desplazamiento horizontal en m?vil');
- await click('.cart-dismiss');
- assert.equal(await evaluate("document.querySelector('.cart-popover').matches(':popover-open')"),false);
+ assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Sin desplazamiento horizontal en móvil');
  await send('Emulation.setDeviceMetricsOverride',{width:1100,height:750,deviceScaleFactor:1,mobile:false});
- await click('.sticky-cart .btn');
+ await click('.checkout-button');
  await until(()=>evaluate("Boolean(document.querySelector('dialog[open]'))"));
  assert.equal(orders,0,'El invitado no debe enviar pedidos');
- await click('.continue-shopping');
+ await click('.login-close');
  await until(()=>evaluate("!document.querySelector('dialog')"));
  assert.equal(await evaluate("document.querySelector('.cart-row .qty b').textContent"),'1');
- await click('.topbar .btn');failLogin=true;
- await evaluate("document.querySelector('.login-card').requestSubmit()");
+ await click('.store-header .account-button');
+ failLogin=true;
+ await submitLogin();
  await until(async()=>(await text()).includes('Credenciales incorrectas'));
  assert.equal(await evaluate("Boolean(document.querySelector('dialog[open]'))"),true);
- failLogin=false;await evaluate("document.querySelector('.login-card').requestSubmit()");
+ failLogin=false;
+ await submitLogin();
  await until(()=>evaluate("!document.querySelector('dialog')"));
  assert.equal(await evaluate("document.querySelector('.cart-row .qty b').textContent"),'1');
  assert.equal(orders,0,'Entrar no confirma el pedido automáticamente');
- await click('[aria-label="Pedidos online"]');
- await until(async()=>(await text()).includes('Mis pedidos'));
- await click('[aria-label="Compra online"]');
+ await click('.store-header .account-button');
+ await until(()=>evaluate("document.querySelector('main .page-title h1')?.textContent==='Mis pedidos'"));
+ await click('.store-brand');
  assert.equal(await evaluate("document.querySelector('.cart-row .qty b').textContent"),'1');
- expireOrder=true;await click('.sticky-cart .btn');
+ expireOrder=true;
+ await click('.checkout-button');
  await until(()=>evaluate("Boolean(document.querySelector('dialog[open]'))"));
  assert.equal(await evaluate("localStorage.getItem('pcf_token')"),null);
  assert.equal(await evaluate("document.querySelector('.cart-row .qty b').textContent"),'1');
- assert.equal(orders,0);expireOrder=false;
- await evaluate("document.querySelector('.login-card').requestSubmit()");
+ assert.equal(orders,0);
+ expireOrder=false;
+ await submitLogin();
  await until(()=>evaluate("!document.querySelector('dialog')"));
- await click('.sticky-cart .btn');
- await until(async()=>(await text()).includes('Pedido reservado'));
- assert.equal(orders,1,'El perfil CLIENTE puede confirmar su compra');
+ await click('.checkout-button');
+ await until(async()=>(await text()).includes('Pedido para retiro confirmado'));
+ assert.equal(orders,1);
  assert.equal(await evaluate("document.querySelectorAll('.cart-row').length"),0);
  await click('.product-card .btn');
- await click('.topbar .account-button');
- await until(()=>evaluate("Boolean(document.querySelector('.topbar .btn'))"));
+ await click('.logout-button');
  assert.equal(await evaluate("document.querySelector('.cart-row .qty b').textContent"),'1');
- role='ADMINISTRADOR';await click('.topbar .btn');await evaluate("document.querySelector('.login-card').requestSubmit()");
- await until(()=>evaluate("Boolean(document.querySelector('[aria-label=\"Usuarios y roles\"]'))"));
- await click('.sticky-cart .btn');
- await until(async()=>(await text()).includes('Pedido reservado'));
- assert.equal(orders,2);assert.equal(await evaluate("document.querySelectorAll('.cart-row').length"),0);
- await evaluate("localStorage.setItem('pcf_token','expired')");await open();
- await until(()=>evaluate("Boolean(document.querySelector('.topbar .btn:not(:disabled)'))"));
+ role='ADMINISTRADOR';
+ await click('.store-header .account-button');
+ await submitLogin();
+ await until(async()=>(await text()).includes('Usuarios y roles'));
+ assert.equal(await evaluate(`Boolean(document.querySelector('[aria-label="Registrar pedido"]'))`),false);
+ assert.equal(await evaluate(`Boolean(document.querySelector('[aria-label="Venta presencial"]'))`),false);
+ await click('.workspace-logout');
+ role='VENDEDOR';
+ await click('.store-header .account-button');
+ await submitLogin();
+ await click('[aria-label="Registrar pedido"]');
+ await click('.product-card .btn');
+ await evaluate(`document.querySelector('.checkout-form input[type=email]').value='cliente@demo.test'`);
+ await click('.checkout-button');
+ await until(async()=>(await text()).includes('Pedido para retiro confirmado'));
+ assert.equal(orders,2);
+ await evaluate("localStorage.setItem('pcf_token','expired')");
+ await open();
+ await until(()=>evaluate("Boolean(document.querySelector('.store-header .account-button'))"));
  assert.equal(await evaluate("Boolean(document.querySelector('dialog[open]'))"),false);
- assert.equal(await evaluate("Boolean(document.querySelector('[aria-label=\"Usuarios y roles\"]'))"),false);
  assert.equal(await evaluate("localStorage.getItem('pcf_token')"),null);
  assert.deepEqual(errors,[],'Sin errores JavaScript durante la navegación');
 });

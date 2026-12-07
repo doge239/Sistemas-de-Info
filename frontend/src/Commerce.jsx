@@ -28,12 +28,13 @@ function ProductQuantity({product, quantity, disabled, onChange}) {
   </div>;
 }
 
-export default function Commerce({online, guest = false, onRequestLogin, search: externalSearch,
+export default function Commerce({online, assisted = false, guest = false, onRequestLogin, onSessionExpired, search: externalSearch,
   onSearch, category = '', onCategory, onCartCount}) {
   const [localSearch, setLocalSearch] = useState('');
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState([]), [payment, setPayment] = useState('EFECTIVO');
   const [delivery, setDelivery] = useState('RETIRO_SUCURSAL');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [message, setMessage] = useState(''), [actionError, setError] = useState('');
   const [busy, setBusy] = useState(false), [sort, setSort] = useState('recommended');
   const search = externalSearch ?? localSearch;
@@ -68,12 +69,17 @@ export default function Commerce({online, guest = false, onRequestLogin, search:
     setBusy(true); setError(''); setMessage('');
     try {
       const data = {items: cart.map(x => ({producto_id: x.id, cantidad: x.qty})), ...(online ? {tipo_entrega:delivery} : {metodo_pago: payment})};
+      if (assisted) data.cliente_email = customerEmail.trim();
       const result = await post(online ? '/pedidos/online' : '/ventas/presencial', data);
-      setCart([]); setMessage(`${online ? (delivery==='DOMICILIO'?'Pedido con retiro a domicilio confirmado':'Pedido para retiro confirmado') : 'Venta confirmada'} #${result.id} · ${money(result.total)}`); await load();
-    } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+      if (assisted) setCustomerEmail('');
+      setCart([]); setMessage(`${online ? (delivery==='DOMICILIO'?'Pedido con envío a domicilio confirmado':'Pedido para retiro confirmado') : 'Venta confirmada'} #${result.id} · ${money(result.total)}`); await load();
+    } catch (e) {
+      setError(errMsg(e));
+      if (e.status === 401) onSessionExpired?.();
+    } finally { setBusy(false); }
   }
   return <section className="catalog-section" id="productos" aria-labelledby="catalog-title">
-    <div className="catalog-heading"><div><span className="eyebrow">TU PRÓXIMO UPGRADE</span><h2 id="catalog-title">{online ? 'Encuentra tu favorito' : 'Venta presencial'}</h2></div><span className="catalog-results" aria-live="polite">{loading ? 'Cargando catálogo…' : `${resource.total} productos`}</span></div>
+    <div className="catalog-heading"><div><h2 id="catalog-title">{assisted ? 'Registrar pedido para un cliente' : online ? 'Encuentra tu favorito' : 'Venta presencial'}</h2></div><span className="catalog-results" aria-live="polite">{loading ? 'Cargando catálogo…' : `${resource.total} productos`}</span></div>
     {message && <div className="message ok" role="status">{message}</div>}
     {resource.error && <div className="message error" role="alert">{resource.error}<button className="retry-button" onClick={() => {setError('');load();}}><RefreshCw size={15}/> Reintentar</button></div>}
     <div className="catalog-toolbar">
@@ -95,9 +101,10 @@ export default function Commerce({online, guest = false, onRequestLogin, search:
       {cart.length === 0 ? <div className="cart-empty"><ShoppingCart size={36}/><b>Tu próximo equipo te espera</b><p>Agrega tus favoritos y arma tu pedido.</p></div> : cart.map(x => <div className="cart-row" key={x.id}><div><b>{x.nombre}</b><small>{money(x.precio)}</small><div className="qty"><button disabled={busy} aria-label={`Quitar una unidad de ${x.nombre}`} onClick={() => change(x.id, -1)}><Minus size={13}/></button><b>{x.qty}</b><button disabled={busy} aria-label={`Agregar una unidad de ${x.nombre}`} onClick={() => change(x.id, 1)}><Plus size={13}/></button></div></div><button className="remove-item" disabled={busy} aria-label={`Eliminar ${x.nombre} del carrito`} onClick={() => setCart(items => items.filter(i => i.id !== x.id))}><X size={16}/></button></div>)}
       <div className="total"><span>Total</span><b>{money(total)}</b></div>
       <form className="checkout-form" onSubmit={checkout}>
+        {assisted && <label>Correo de la cuenta Cliente<input type="email" maxLength={150} required value={customerEmail} onChange={event => setCustomerEmail(event.target.value)}/></label>}
         {online ? <><fieldset className="delivery-options" disabled={busy}><legend>¿Cómo quieres recibir tu pedido?</legend>
           <label className={delivery==='RETIRO_SUCURSAL'?'selected':''}><input type="radio" name="tipo_entrega" value="RETIRO_SUCURSAL" checked={delivery==='RETIRO_SUCURSAL'} onChange={e=>setDelivery(e.target.value)}/><Store size={20}/><span><b>Retiro en sucursal</b><small>Antofagasta · Sin costo de retiro</small></span></label>
-          <label className={delivery==='DOMICILIO'?'selected':''}><input type="radio" name="tipo_entrega" value="DOMICILIO" checked={delivery==='DOMICILIO'} onChange={e=>setDelivery(e.target.value)}/><Truck size={20}/><span><b>Retiro a domicilio</b></span></label>
+          <label className={delivery==='DOMICILIO'?'selected':''}><input type="radio" name="tipo_entrega" value="DOMICILIO" checked={delivery==='DOMICILIO'} onChange={e=>setDelivery(e.target.value)}/><Truck size={20}/><span><b>Envío a domicilio</b></span></label>
         </fieldset>
         </> : <label>Método de pago<select value={payment} onChange={e => setPayment(e.target.value)}>{['EFECTIVO','TARJETA','TRANSFERENCIA','OTRO'].map(x => <option key={x}>{x}</option>)}</select></label>}
         {actionError&&<p className="checkout-error" role="alert">{actionError}</p>}

@@ -3,7 +3,7 @@ function invalid(message) { const error = new Error(message); error.status = 400
 export function deliveryFor(body, channel) {
   if (channel !== 'ONLINE') return {tipo: null, datos: null};
   const tipo = body.tipo_entrega === undefined ? 'RETIRO_SUCURSAL' : body.tipo_entrega;
-  if (!['RETIRO_SUCURSAL', 'DOMICILIO'].includes(tipo)) invalid('Selecciona retiro en sucursal o retiro a domicilio');
+  if (!['RETIRO_SUCURSAL', 'DOMICILIO'].includes(tipo)) invalid('Selecciona retiro en sucursal o envío a domicilio');
   return {tipo, datos: null};
 }
 

@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Search, Menu, Users, ShoppingBag, ShoppingCart, LogOut, MapPin, ArrowUpRight, ArrowRight, PackageCheck, ShieldCheck, ChevronRight, X, Laptop, Gamepad2, Monitor, Cpu} from 'lucide-react';
 import Commerce from './Commerce';
 import {ProductImage} from './loading';
@@ -14,11 +14,25 @@ const heroSlides = [
   {tag: 'TU SETUP, AL SIGUIENTE NIVEL.', title: 'Más potencia.\nMás posibilidades.', copy: 'Componentes para construir ese equipo que tienes en mente. Tú eliges hasta dónde llegar.', category: 'Componentes', sku: 'PFA017', name: 'Tarjeta gráfica ASUS RTX 4060', label: 'Rendimiento para ir más allá', action: 'Ver componentes'},
   {tag: 'CADA DETALLE CUENTA.', title: 'Amplía tu\npunto de vista.', copy: 'Dale más espacio a tus ideas con una pantalla que transforme tu forma de trabajar y disfrutar.', category: 'Monitores', sku: 'PFA045', name: 'Monitor Samsung', label: 'Un nuevo espacio para tus ideas', action: 'Descubrir monitores'},
 ];
+const heroInterval = 6000;
 
-export default function Storefront({user, page, setPage, onLogout, onRequestLogin, orders, authDialog}) {
+export default function Storefront({user, page, setPage, onLogout, onRequestLogin, onSessionExpired, orders, authDialog}) {
   const [search, setSearch] = useState(''), [category, setCategory] = useState('');
   const [menuOpen, setMenuOpen] = useState(false), [count, setCount] = useState(0), [slide, setSlide] = useState(0);
-  const hero = heroSlides[slide];
+  const heroRef = useRef(null);
+  const showHero = page === 'catalogo' && !search && !category;
+  const canRotate = showHero && !authDialog;
+
+  useEffect(() => {
+    if (!canRotate) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const timer = window.setInterval(() => {
+      if (reducedMotion.matches || document.hidden || heroRef.current?.matches(':hover, :focus-within')) return;
+      setSlide(current => (current + 1) % heroSlides.length);
+    }, heroInterval);
+    return () => window.clearInterval(timer);
+  }, [canRotate, slide]);
+
   function browse(nextCategory = '') {
     setCategory(nextCategory); setSearch(''); setPage('catalogo'); setMenuOpen(false);
     requestAnimationFrame(() => document.getElementById('productos')?.scrollIntoView({behavior: 'smooth', block: 'start'}));
@@ -38,19 +52,55 @@ export default function Storefront({user, page, setPage, onLogout, onRequestLogi
         <button className="header-cart" onClick={viewCart} aria-label={`Ver carrito, ${count} productos`}><ShoppingCart size={24}/><span>{count}</span></button>
       </nav>
     </div></header>
-    <div className="store-notice"><PackageCheck size={18}/><strong>Compra online, recibe a tu manera.</strong><span>Retiro en sucursal o retiro a domicilio.</span><ArrowUpRight size={17}/></div>
+    <div className="store-notice"><PackageCheck size={18}/><strong>Compra online, recibe a tu manera.</strong><span>Retiro en sucursal o envío a domicilio.</span><ArrowUpRight size={17}/></div>
     <main className="store-main">
-      {page === 'catalogo' && !search && !category && <>
-        <section className={`store-hero hero-slide-${slide}`} aria-label="Productos destacados"><div className="hero-copy"><span className="hero-eyebrow"><i/>{hero.tag}</span><h1>{hero.title}</h1><p>{hero.copy}</p><button className="hero-cta" onClick={() => browse(hero.category)}>{hero.action}<ArrowRight size={18}/></button><div className="hero-pagination" aria-label="Elegir destacado">{heroSlides.map((item, i) => <button key={item.sku} aria-label={`Ver destacado ${i + 1}: ${item.category}`} aria-pressed={i === slide} className={i === slide ? 'active' : ''} onClick={() => setSlide(i)}/>)}</div></div>
-          <div className="hero-visual"><div className="hero-orbit"/><span className="hero-feature-tag"><ShieldCheck size={15}/> Tecnología para tu día a día</span><div className="hero-product" key={hero.sku}><ProductImage sku={hero.sku} name={hero.name} priority sizes="(max-width: 640px) 75vw, 480px"/></div><div className="hero-caption"><span>DESCUBRE LO QUE SIGUE</span><strong>{hero.label}</strong><ArrowUpRight size={25}/></div></div>
+      {showHero && <>
+        <section
+          className={`store-hero hero-slide-${slide}`}
+          aria-label="Productos destacados"
+          ref={heroRef}
+        >
+          <div className="hero-copy">
+            <div className="hero-copy-slides">
+              {heroSlides.map((item, index) => (
+                <div className="hero-layer" key={item.sku} aria-hidden={index !== slide}>
+                  <span className="hero-eyebrow"><i/>{item.tag}</span>
+                  <h1>{item.title}</h1>
+                  <p>{item.copy}</p>
+                  <button className="hero-cta" tabIndex={index === slide ? 0 : -1} onClick={() => browse(item.category)}>{item.action}<ArrowRight size={18}/></button>
+                </div>
+              ))}
+            </div>
+            <div className="hero-pagination" aria-label="Elegir destacado">
+              {heroSlides.map((item, i) => <button key={item.sku} aria-label={`Ver destacado ${i + 1}: ${item.category}`} aria-pressed={i === slide} className={i === slide ? 'active' : ''} onClick={() => setSlide(i)}/>)}
+            </div>
+          </div>
+          <div className="hero-visual">
+            <div className="hero-orbit"/>
+            <span className="hero-feature-tag"><ShieldCheck size={15}/> Tecnología para tu día a día</span>
+            <div className="hero-products">
+              {heroSlides.map((item, index) => (
+                <div className="hero-product hero-layer" key={item.sku} aria-hidden={index !== slide}>
+                  <ProductImage sku={item.sku} name={item.name} priority sizes="(max-width: 640px) 75vw, 480px"/>
+                </div>
+              ))}
+            </div>
+            <div className="hero-caption">
+              <span>DESCUBRE LO QUE SIGUE</span>
+              {heroSlides.map((item, index) => (
+                <strong className="hero-layer" key={item.sku} aria-hidden={index !== slide}>{item.label}</strong>
+              ))}
+              <ArrowUpRight size={25}/>
+            </div>
+          </div>
         </section>
         <section className="featured-categories" aria-label="Explora nuestras categorías">{featuredCategories.map(({name, icon: Icon, detail}) => <button onClick={() => browse(name)} key={name}><span className="category-icon"><Icon size={25}/></span><span><b>{name}</b><small>{detail}</small></span><ArrowUpRight size={19}/></button>)}</section>
       </>}
-      <div hidden={page !== 'catalogo'}><Commerce online guest={!user} onRequestLogin={onRequestLogin} search={search} onSearch={setSearch} category={category} onCategory={setCategory} onCartCount={setCount}/></div>
+      <div hidden={page !== 'catalogo'}><Commerce online guest={!user} onRequestLogin={onRequestLogin} onSessionExpired={onSessionExpired} search={search} onSearch={setSearch} category={category} onCategory={setCategory} onCartCount={setCount}/></div>
       {page === 'pedidos' && orders}
       <section className="store-benefits"><div><PackageCheck/><span><b>Opciones de retiro</b><small>Elige cómo recibir tu pedido</small></span></div><div><ShieldCheck/><span><b>Compra a tu ritmo</b><small>Explora y arma tu carrito sin registrarte</small></span></div><div><ShoppingBag/><span><b>Todo en tu cuenta</b><small>Consulta el estado de tus pedidos</small></span></div></section>
     </main>
-    <footer className="store-footer" id="store-location"><div><span className="footer-brand">P₂ Factory<span>.</span></span><p>Tecnología para tu próximo paso.</p></div><div><b>Encuéntranos en Antofagasta</b><p>Retiro en Antofagasta y retiros a domicilio.</p></div><small>Prototipo académico · Datos y precios ficticios · Imágenes referenciales</small></footer>
+    <footer className="store-footer" id="store-location"><div><span className="footer-brand">P₂ Factory<span>.</span></span><p>Tecnología para tu próximo paso.</p></div><div><b>Encuéntranos en Antofagasta</b><p>Retiro en Antofagasta y envío a domicilio.</p></div><small>Prototipo académico · Datos y precios ficticios · Imágenes referenciales</small></footer>
     {authDialog}
   </div>;
 }
