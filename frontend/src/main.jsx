@@ -22,7 +22,11 @@ const nav=[
 ];
 function BoxMessage({text,type='ok'}){return text?<div className={'message '+(type==='error'?'error':'ok')} role="status">{type==='error'?<AlertTriangle size={17}/>:<CheckCircle2 size={17}/>} {text}</div>:null;}
 function Badge({value}){let cl=/sin stock|rechaz|cancelad/i.test(value)?'red':/bajo|pendient|preparando/i.test(value)?'amber':'green';return <span className={'pill '+cl}>{String(value||'—').replaceAll('_',' ')}</span>;}
-function RoleBadge({rol}){return <span className="pill role-badge" data-role={rol}>{roleName[rol]||rol}</span>;}
+function RoleSelect({value, onChange, inline = false, ...props}){
+ return <select className={'role-select'+(inline?' role-select-inline':'')} data-role={value} value={value} onChange={event=>onChange(event.target.value)} {...props}>
+  {Object.entries(roleName).map(([role,label])=><option key={role} value={role}>{label}</option>)}
+ </select>;
+}
 function Card({children,title,action}){return <section className="card"><div className="card-heading"><h3>{title}</h3>{action}</div>{children}</section>;}
 function Login({onLogin,onClose}){
  const [email,setEmail]=useState('');const [clave,setClave]=useState('');const [error,setError]=useState('');const [loading,setLoading]=useState(false);
@@ -204,7 +208,37 @@ function UsersPage({currentUserId}){
   try{const result=await patch(`/usuarios/${u.id}/rol`,{rol});setUsers(prev=>prev.map(item=>String(item.id)===String(u.id)?{...item,rol:result.usuario.rol}:item));setMessage(`Rol de ${u.nombre} actualizado a ${roleName[rol]}`);}catch(ex){setError(errMsg(ex));}finally{setChangingRole(null);}
  }
  if(loading&&!resource.key)return <ContentSkeleton/>;
- return <><div className="page-title"><h1>Cuentas y permisos</h1></div><BoxMessage text={message}/><BoxMessage type="error" text={error||resource.error}/><div className="users-layout"><Card title="Directorio de usuarios"><ListSearch value={search} onChange={setSearch} label="Buscar por nombre o correo"/><div className="table-wrap"><table><thead><tr><th>Cuenta</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><b>{u.nombre}</b><small className="account-email">{u.email}</small></td><td><div className="user-role"><RoleBadge rol={u.rol}/><select aria-label={`Cambiar rol de ${u.nombre}`} value={u.rol} disabled={!u.activo||workingAccess!==null||changingRole!==null||String(u.id)===String(currentUserId)} onChange={e=>changeRole(u,e.target.value)}>{Object.keys(roleName).map(rol=><option key={rol} value={rol}>{roleName[rol]}</option>)}</select></div></td><td><span className={'pill '+(u.activo?'green':'red')}>{u.activo?'Activo':'Inactivo'}</span></td><td><div className="row-actions"><button className={u.activo?'danger':undefined} disabled={workingAccess!==null||changingRole!==null||String(u.id)===String(currentUserId)} onClick={()=>changeAccess(u)}>{workingAccess===u.id?'Actualizando...':u.activo?'Desactivar':'Activar'}</button></div></td></tr>)}</tbody></table></div><Pagination resource={resource} label="usuarios"/></Card><Card title="Nueva cuenta"><form className="form-grid" onSubmit={save}>{['nombre','email','clave'].map(k=><label key={k}>{({nombre:'Nombre completo',email:'Correo',clave:'Contraseña'})[k]}<input type={k==='clave'?'password':k==='email'?'email':'text'} minLength={k==='clave'?8:undefined} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})} required/></label>)}<label>Rol<select value={form.rol} onChange={e=>setForm({...form,rol:e.target.value})}>{Object.keys(roleName).map(x=><option key={x} value={x}>{roleName[x]}</option>)}</select></label><button className="btn">Crear usuario</button></form></Card></div></>;
+ return <>
+  <div className="page-title"><h1>Cuentas y permisos</h1></div>
+  <BoxMessage text={message}/><BoxMessage type="error" text={error||resource.error}/>
+  <div className="users-layout">
+   <Card title="Directorio de usuarios">
+    <ListSearch value={search} onChange={setSearch} label="Buscar por nombre o correo"/>
+    <div className="table-wrap">
+     <table>
+      <thead><tr><th>Cuenta</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>{users.map(u=>{
+       const accessLocked=workingAccess!==null||changingRole!==null||String(u.id)===String(currentUserId);
+       return <tr key={u.id}>
+        <td><b>{u.nombre}</b><small className="account-email">{u.email}</small></td>
+        <td><RoleSelect inline aria-label={`Cambiar rol de ${u.nombre}`} value={u.rol} disabled={!u.activo||accessLocked} onChange={role=>changeRole(u,role)}/></td>
+        <td><span className={'pill '+(u.activo?'green':'red')}>{u.activo?'Activo':'Inactivo'}</span></td>
+        <td><div className="row-actions"><button className={u.activo?'danger':undefined} disabled={accessLocked} onClick={()=>changeAccess(u)}>{workingAccess===u.id?'Actualizando...':u.activo?'Desactivar':'Activar'}</button></div></td>
+       </tr>;
+      })}</tbody>
+     </table>
+    </div>
+    <Pagination resource={resource} label="usuarios"/>
+   </Card>
+   <Card title="Nueva cuenta">
+    <form className="form-grid" onSubmit={save}>
+     {['nombre','email','clave'].map(k=><label key={k}>{({nombre:'Nombre completo',email:'Correo',clave:'Contraseña'})[k]}<input type={k==='clave'?'password':k==='email'?'email':'text'} minLength={k==='clave'?8:undefined} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})} required/></label>)}
+     <label>Rol<RoleSelect value={form.rol} onChange={role=>setForm({...form,rol:role})}/></label>
+     <button className="btn">Crear usuario</button>
+    </form>
+   </Card>
+  </div>
+ </>;
 }
 function App(){
  const [user,setUser]=useState(null);

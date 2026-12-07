@@ -23,16 +23,11 @@
 [data-role] .row-actions button:not(.danger){background:var(--accent-soft);border-color:var(--accent-light);color:var(--accent-ink)}
 [data-role] input,[data-role] select{accent-color:var(--accent);outline-color:var(--accent)}
 [data-role] button:focus-visible{outline:3px solid var(--accent-light);outline-offset:3px}
-.pill.role-badge{background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent-light)}
-.right-head .role-badge{margin-top:4px;font-size:10px;padding:3px 8px}
 .row-actions button:disabled{opacity:.45;cursor:not-allowed}
 .auth-switch{margin-top:22px;text-align:center;font-size:13px;color:#66777a;line-height:1.6}
 .auth-link{border:0;background:transparent;color:var(--accent-ink);font-weight:700;padding:4px;text-decoration:underline}
 .auth-link:disabled{opacity:.5;cursor:not-allowed}
 .password-help{display:block;margin:-8px 0 14px;font-weight:400;color:#66777a}
-.user-role{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.user-role select{max-width:160px;padding:7px;border:1px solid #dce6e0;border-radius:6px;background:white;font-size:12px}
-.user-role select:disabled{opacity:.6;cursor:not-allowed}
 
 .storefront{min-height:100vh;background:#f5f7f7}
 .store-notice{background:#052e16;color:#dcfce7;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;font-size:12px;text-align:center}
