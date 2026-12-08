@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {ShoppingCart, Plus, Minus, Search, Store, Truck, ChevronRight, RefreshCw, X, ShieldCheck, SlidersHorizontal} from 'lucide-react';
-import {api, post, money, errMsg} from './api';
+import {post, money, errMsg} from './api';
 import {ProductImage, CatalogSkeleton} from './loading';
 import {useDebounced, usePagedResource, Pagination} from './pagination';
 
@@ -38,8 +38,7 @@ function ProductQuantity({product, quantity, disabled, onChange}) {
 }
 
 export default function Commerce({online, guest = false, onRequestLogin, onSessionExpired, search,
-  onSearch, category = '', onCategory, onCartCount}) {
-  const [categories, setCategories] = useState([]);
+  onSearch, category = '', categories, onCategory, onCartCount}) {
   const [cart, setCart] = useState([]), [payment, setPayment] = useState('EFECTIVO');
   const [delivery, setDelivery] = useState('RETIRO_SUCURSAL');
   const [address, setAddress] = useState({});
@@ -52,11 +51,6 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
   const error = actionError || resource.error;
   const load = resource.reload;
   useEffect(() => { if (guest) setAddress({}); }, [guest]);
-  useEffect(() => {
-    const controller = new AbortController();
-    api('/categorias', {signal: controller.signal}).then(rows => setCategories(rows.map(c => c.nombre))).catch(() => {});
-    return () => controller.abort();
-  }, []);
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   useEffect(() => { onCartCount?.(count); }, [count, onCartCount]);
   function add(p) {
@@ -92,7 +86,7 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
     {message && <div className="message ok" role="status">{message}</div>}
     {resource.error && <div className="message error" role="alert">{resource.error}<button className="retry-button" onClick={() => {setError('');load();}}><RefreshCw size={15}/> Reintentar</button></div>}
     <div className="catalog-toolbar">
-      <div className="category-chips" aria-label="Filtrar por categoría"><button aria-pressed={!category} className={!category ? 'selected' : ''} onClick={() => onCategory('')}>Todos</button>{categories.map(c => <button key={c} aria-pressed={category === c} className={category === c ? 'selected' : ''} onClick={() => onCategory(c)}>{c}</button>)}</div>
+      <div className="category-chips" aria-label="Filtrar por categoría"><button aria-pressed={!category} className={!category ? 'selected' : ''} onClick={() => onCategory('')}>Todos</button>{categories.map(({id, nombre}) => <button key={id} aria-pressed={category === nombre} className={category === nombre ? 'selected' : ''} onClick={() => onCategory(nombre)}>{nombre}</button>)}</div>
       <label className="sort-control"><SlidersHorizontal size={16}/><span className="sr-only">Ordenar productos</span><select aria-label="Ordenar productos" value={sort} onChange={e => setSort(e.target.value)}><option value="recommended">Recomendados</option><option value="price-up">Menor precio</option><option value="price-down">Mayor precio</option><option value="name">Nombre A–Z</option></select></label>
     </div>
     <Pagination resource={{...resource, loading}} label="productos"/>

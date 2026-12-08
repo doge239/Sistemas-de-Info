@@ -11,4 +11,4 @@ Para volver a preparar las imágenes desde la raíz del repositorio, con Pillow 
 python frontend/scripts/optimize-images.py
 ```
 
-La descarga usa las URLs del manifiesto. El optimizador elimina cada JPG de origen después de convertirlo a sus dos versiones WebP. Docker incluye los WebP del repositorio, de modo que este paso solo hace falta si se reemplaza una foto.
+La descarga usa las URLs del manifiesto. El optimizador elimina cada JPG de origen después de convertirlo a sus dos versiones WebP. Los archivos en `frontend/public/images/products/` son la fuente para la carga local. Al ejecutar `docker compose up -d --build --wait`, el servicio `seed` guarda las imágenes nuevas o modificadas en PostgreSQL y la API sirve los WebP desde esa tabla. Solo hace falta descargar y optimizar las fotos al agregarlas o reemplazarlas en el repositorio.

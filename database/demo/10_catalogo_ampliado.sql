@@ -67,7 +67,33 @@ INSERT INTO demo_catalogo_nuevo VALUES
   ('PFA208','Microsoft 365 Personal, suscripción de 12 meses','Software','Microsoft',72990,53300,10,8),
   ('PFA209','Microsoft 365 Family, suscripción de 12 meses','Software','Microsoft',87990,64200,26,5),
   ('PFA210','Microsoft Office Home 2024, licencia digital','Software','Microsoft',151990,111000,14,5),
-  ('PFA211','Kaspersky Standard para 1 dispositivo, 1 año','Software','Kaspersky',20990,15300,0,8);
+  ('PFA211','Kaspersky Standard para 1 dispositivo, 1 año','Software','Kaspersky',20990,15300,0,8),
+  ('PFA212','UPS Forza NT 2400 VA / 1200 W interactiva','Energía','Forza',209990,153300,7,3),
+  ('PFA213','Brazo para monitor Polarland blanco con resorte de gas','Monitores','Polarland',34990,25500,17,5),
+  ('PFA214','Lector de códigos 2D 3nStar SC415BT Bluetooth','Oficina','3nStar',87990,64200,12,4),
+  ('PFA215','Tableta gráfica Wacom One Pen Tablet Small','Periféricos','Wacom',54990,40100,13,4),
+  ('PFA216','Pasta térmica Thermal Grizzly Duronaut 2 g','Componentes','Thermal Grizzly',12990,9500,28,8),
+  ('PFA217','Carcasa Argom USB-C para SSD M.2 NVMe','Almacenamiento','Argom',35990,26300,15,5),
+  ('PFA218','Cámara IP Daewoo exterior 2K 360° con panel solar','Seguridad','Daewoo',89990,65700,8,3),
+  ('PFA219','Escáner de documentos Canon imageFORMULA DR-C225 II','Oficina','Canon',329990,240900,6,2),
+  ('PFA220','Batería externa Anker 10.000 mAh 22,5 W con cable USB-C','Energía','Anker',27990,20400,21,6),
+  ('PFA221','Trituradora de papel Rexel Momentum S202 de 9 L','Oficina','Rexel',49990,36500,9,3),
+  ('PFA222','Mochila Kensington Simply Portable 16″ impermeable, gris','Periféricos','Kensington',34990,25500,14,5),
+  ('PFA223','Cable de red Linkmade Cat6 RJ45 2 m, gris','Redes','Linkmade',3990,2900,40,10),
+  ('PFA224','Adaptador nano USB TP-Link Bluetooth 5.4','Periféricos','TP-Link',8990,6600,25,7),
+  ('PFA225','Lector de tarjetas Argom 88R 55 en 1 USB 2.0','Almacenamiento','Argom',7990,5800,19,5),
+  ('PFA226','Soporte plegable Kensington K50406 para notebook de hasta 16″','Periféricos','Kensington',22990,16800,16,5),
+  ('PFA227','Cargador de pared Gyrux GaN 30 W USB-A y USB-C, blanco','Energía','Gyrux',13990,10200,22,6),
+  ('PFA228','Proyector Wanbo Mozart 1 Pro LED de 900 lúmenes ANSI','Proyectores','Wanbo',399990,292000,5,2),
+  ('PFA229','Ventilador Deepcool RF120 de 120 mm con luz azul','Componentes','Deepcool',9990,7300,24,7),
+  ('PFA230','Capturadora de video AverMedia Live Gamer Portable','Gaming','AVerMedia',109990,80300,8,3),
+  ('PFA231','Placa Raspberry Pi 4 Modelo B con 8 GB RAM','Computadores','Raspberry Pi',99990,73000,10,3);
+
+INSERT INTO categoria(nombre)
+SELECT DISTINCT d.categoria FROM demo_catalogo_nuevo d
+WHERE NOT EXISTS (SELECT 1 FROM categoria c WHERE c.nombre=d.categoria)
+ORDER BY d.categoria
+ON CONFLICT (nombre) DO NOTHING;
 
 INSERT INTO proveedor(nombre,contacto)
 SELECT DISTINCT d.proveedor,'demo@proveedor.test' FROM demo_catalogo_nuevo d

@@ -1,4 +1,5 @@
 /* Storefront: the operational role palettes remain in style.css. */
+.category-menu{max-height:70dvh;overflow-y:auto}
 .storefront{--accent:#148444;--accent-bright:#28c96e;--accent-soft:#e9f8ee;--accent-ink:#126b38;--accent-light:#86efac;--accent-dark:#052e16;background:#fff;color:#202625}
 .store-utility{background:#3f4546;color:#fff;min-height:32px;padding:8px max(24px,calc((100vw - 1440px)/2));display:flex;align-items:center;gap:30px;font-size:11px}
 .store-utility>span:first-child{margin-right:auto;color:#e0e5e3}.store-utility a{display:flex;align-items:center;gap:5px;text-decoration:none}.utility-demo{color:#d2e4d9}

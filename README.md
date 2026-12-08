@@ -17,7 +17,7 @@ Todos los integrantes deben usar la misma revisión del repositorio. En cada equ
 docker compose up -d --build --wait
 ```
 
-Entra a [http://127.0.0.1:4000](http://127.0.0.1:4000). La imagen incluye la tienda, la API y las fotos WebP de los 80 productos. Con la misma revisión del proyecto, un equipo nuevo carga el mismo catálogo, el stock inicial, las cuentas y el historial ficticio de la presentación. Compose también agrega los productos nuevos a un volumen existente y conserva los cambios operativos de cada integrante. Solo se necesita Docker Desktop.
+Entra a [http://127.0.0.1:4000](http://127.0.0.1:4000). Con la misma revisión del proyecto, un equipo nuevo carga los mismos 100 productos con sus SKU y fotos WebP, además del stock inicial, las cuentas y el historial ficticio de la presentación. Compose también agrega los productos nuevos a un volumen existente y conserva los cambios operativos de cada integrante. Solo se necesita Docker Desktop.
 
 ## Presentación sin internet
 
@@ -88,12 +88,12 @@ El modelo de `PC Factory KPI.pbip` usa las vistas `analitica.productos`, `analit
 
 En Reposiciones, las columnas visibles muestran la fecha registrada o el estado correspondiente, como **Por decidir**, **Por recibir** o **No aplica**. Las columnas de fecha y duración numéricas siguen disponibles en el modelo para los cálculos. El promedio de reposición usa las solicitudes con duración registrada.
 
-La carga inicial incluye 80 productos, 128 ventas y 22 solicitudes de reposición. Las fechas del historial ficticio son fijas para comparar los mismos registros entre equipos. Volver a levantar Compose conserva las ventas y movimientos existentes y agrega los productos de la demo que falten.
+La carga inicial incluye 100 productos, 128 ventas y 22 solicitudes de reposición. Las fechas del historial ficticio son fijas para comparar los mismos registros entre equipos. Volver a levantar Compose conserva las ventas y movimientos existentes y agrega los productos de la demo que falten.
 
 El margen usa el costo de catálogo como estimación. La rotación de inventario y la exactitud se mantienen pendientes porque requieren saldos históricos y resultados de conteos físicos.
 
 Los listados se consultan en PostgreSQL de 10 registros por página. Los filtros y el orden se aplican en el servidor; la búsqueda espera 400 ms sin escribir y cancela solicitudes anteriores. Las respuestas de listados tienen la forma `{items, total, page, pageSize, totalPages, summary}`.
 
-Las imágenes WebP están en `frontend/public/images/products/`. Las herramientas, las referencias de origen y las instrucciones para mantener las imágenes están en [frontend/scripts/](frontend/scripts/README.md).
+Durante la carga de la demo, Compose copia los WebP del repositorio a la tabla `imagen_producto` de PostgreSQL. La tienda solicita a la API la versión de 320 o 640 píxeles según el tamaño de pantalla. Las referencias de origen y las instrucciones para mantener las fotos están en [frontend/scripts/](frontend/scripts/README.md).
 
 El sistema no procesa pagos reales, no emite documentos tributarios y no integra transportistas ni tarifas de envío.

@@ -10,8 +10,10 @@ if (!process.env.DATABASE_URL || !process.env.JWT_SECRET || process.env.JWT_SECR
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL,
  max: 5, connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000 });
 try {
-  const migration = await readFile(new URL('../database/06_ajustes_inventario.sql', import.meta.url), 'utf8');
-  await db.query(migration);
+  for (const file of ['06_ajustes_inventario.sql', '07_imagenes_producto.sql']) {
+    const migration = await readFile(new URL(`../database/${file}`, import.meta.url), 'utf8');
+    await db.query(migration);
+  }
   const app=createApp(db,process.env.JWT_SECRET);
   const port=Number(process.env.PORT)||4000;
   const host=process.env.HOST||'127.0.0.1';

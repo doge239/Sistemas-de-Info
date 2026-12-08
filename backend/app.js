@@ -84,6 +84,14 @@ const listProducts = includeInventory => wrap(async(req,res)=>{
  ${from}`,countSql:`SELECT COUNT(*) total ${from}`,params:[filtro,categoria,proveedor],order}));
 });
 app.get('/api/productos',listProducts(false));
+app.get('/api/productos/:sku/imagen/:ancho.webp',wrap(async(req,res)=>{
+ const {sku,ancho}=req.params;
+ if(!['320','640'].includes(ancho))fail('Imagen no disponible',404);
+ const {rows:[image]}=await q(`SELECT i.webp FROM imagen_producto i
+  JOIN producto p ON p.id=i.producto_id WHERE p.sku=$1 AND i.ancho=$2`,[sku,Number(ancho)]);
+ if(!image)fail('Imagen no disponible',404);
+ res.type('image/webp').set('Cache-Control','public, max-age=3600').send(image.webp);
+}));
 app.get('/api/inventario',auth,roles(R.ADMIN,R.STORE),(_req,res,next)=>{
  res.set('Cache-Control','no-store');
  next();

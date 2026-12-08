@@ -9,7 +9,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/index.html frontend/vite.config.js ./
 COPY frontend/src ./src
 COPY frontend/public ./public
-RUN npm run build
+RUN npm run build && rm -r dist/images/products
 
 FROM node:22-alpine AS local-app
 ENV NODE_ENV=production
@@ -17,9 +17,11 @@ WORKDIR /app
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY backend/src.js backend/app.js backend/pagination.js backend/delivery.js ./
-COPY database/06_ajustes_inventario.sql /database/
+COPY database/06_ajustes_inventario.sql database/07_imagenes_producto.sql /database/
+COPY database/demo/09_datos_presentacion.sql database/demo/10_catalogo_ampliado.sql /database/demo/
 COPY --from=frontend-build /frontend/dist ./public
-COPY backend/scripts/seedUsers.js database/demo/09_datos_presentacion.sql database/demo/10_catalogo_ampliado.sql ./scripts/
+COPY frontend/public/images/products /frontend/public/images/products
+COPY backend/scripts/seedUsers.js ./scripts/
 USER node
 EXPOSE 4000
 CMD ["node", "src.js"]

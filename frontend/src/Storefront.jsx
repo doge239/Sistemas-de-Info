@@ -3,6 +3,7 @@ import {Search, Menu, Users, ShoppingCart, LogOut, MapPin, ArrowUpRight, ArrowRi
 import Commerce from './Commerce';
 import SalesHistory from './SalesHistory';
 import {ProductImage} from './loading';
+import {api} from './api';
 
 const featuredCategories = [
   {name: 'Notebooks', icon: Laptop, detail: 'Equipos portátiles'},
@@ -19,12 +20,19 @@ const heroInterval = 6000;
 
 export default function Storefront({user, page, setPage, onLogout, onRequestLogin, onSessionExpired, orders, authDialog}) {
   const [search, setSearch] = useState(''), [category, setCategory] = useState('');
+  const [categories, setCategories] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false), [count, setCount] = useState(0), [slide, setSlide] = useState(0);
   const heroRef = useRef(null);
   const inPerson = user?.rol === 'VENDEDOR';
   const firstName = user?.nombre.split(' ')[0];
   const showHero = page === 'catalogo' && !search && !category;
   const canRotate = showHero && !authDialog;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api('/categorias', {signal: controller.signal}).then(setCategories).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!canRotate) return;
@@ -48,7 +56,10 @@ export default function Storefront({user, page, setPage, onLogout, onRequestLogi
     <header className="store-header"><div className="store-header-inner">
       <button className="store-brand" onClick={() => {setPage('catalogo');setSearch('');setCategory('');window.scrollTo({top: 0, behavior: 'smooth'});}} aria-label="PC Factory, inicio"><img src="/images/brand/pc-factory-logo.svg" alt="" width="912" height="253"/></button>
       <div className="category-menu-wrap"><button className="store-nav categories-toggle" onClick={() => setMenuOpen(v => !v)} aria-expanded={menuOpen} aria-controls="category-menu">{menuOpen ? <X size={21}/> : <Menu size={21}/>}<span>Categorías</span></button>
-        {menuOpen && <nav id="category-menu" className="category-menu" aria-label="Categorías">{['Todos los productos','Notebooks','Computadores','Componentes','Gaming','Periféricos','Monitores','Redes','Almacenamiento','Impresoras','Software'].map((name, i) => <button key={name} onClick={() => browse(i === 0 ? '' : name)}>{name}<ChevronRight size={15}/></button>)}</nav>}
+        {menuOpen && <nav id="category-menu" className="category-menu" aria-label="Categorías">
+          <button onClick={() => browse()}>Todos los productos<ChevronRight size={15}/></button>
+          {[...categories].sort((a, b) => a.id - b.id).map(({id, nombre}) => <button key={id} onClick={() => browse(nombre)}>{nombre}<ChevronRight size={15}/></button>)}
+        </nav>}
       </div>
       <form className="store-search" role="search" onSubmit={e => {e.preventDefault();setPage('catalogo');requestAnimationFrame(() => document.getElementById('productos')?.scrollIntoView({behavior:'smooth'}));}}><input aria-label="Buscar en la tienda" placeholder="Busca aquí la tecnología para ti" value={search} onChange={e => {setSearch(e.target.value);setPage('catalogo');}}/><button aria-label="Buscar" type="submit"><Search size={21}/></button></form>
       <nav className="store-actions" aria-label="Mi cuenta">
@@ -101,7 +112,7 @@ export default function Storefront({user, page, setPage, onLogout, onRequestLogi
         </section>
         <section className="featured-categories" aria-label="Explora nuestras categorías">{featuredCategories.map(({name, icon: Icon, detail}) => <button onClick={() => browse(name)} key={name}><span className="category-icon"><Icon size={25}/></span><span><b>{name}</b><small>{detail}</small></span><ArrowUpRight size={19}/></button>)}</section>
       </>}
-      <div hidden={page !== 'catalogo'}><Commerce online={!inPerson} guest={!user} onRequestLogin={onRequestLogin} onSessionExpired={onSessionExpired} search={search} onSearch={setSearch} category={category} onCategory={setCategory} onCartCount={setCount}/></div>
+      <div hidden={page !== 'catalogo'}><Commerce online={!inPerson} guest={!user} onRequestLogin={onRequestLogin} onSessionExpired={onSessionExpired} search={search} onSearch={setSearch} category={category} categories={categories} onCategory={setCategory} onCartCount={setCount}/></div>
       {page === 'pedidos' && orders}
       {page === 'ventas' && inPerson && <SalesHistory onBack={() => setPage('catalogo')}/>}
     </main>
