@@ -31,7 +31,7 @@ const auth = wrap(async(req,_res,next)=>{
 });
 function roles(...permitted){return (req,_res,next)=>permitted.includes(req.user?.rol)?next():next(new Problem('No tienes permisos para esta operación',403));}
 const q = (sql, params=[]) => db.query(sql, params);
-const stockSql=`SELECT p.id,p.nombre,p.precio,i.stock_fisico,i.stock_reservado,i.stock_minimo
+const stockSql=`SELECT p.id,p.sku,p.nombre,p.precio,i.stock_fisico,i.stock_reservado,i.stock_minimo
  FROM producto p JOIN inventario i ON i.producto_id=p.id WHERE p.id=$1 AND p.activo FOR UPDATE OF i`;
 
 app.get('/api/salud',wrap(async(_req,res)=>{await q('SELECT 1');res.json({ok:true,base:'PostgreSQL'});}));
@@ -62,25 +62,32 @@ app.post('/api/auth/login',wrap(async(req,res)=>{
 app.get('/api/auth/me',auth,wrap(async(req,res)=>{
  res.json(req.user);
 }));
+const availableStock='(i.stock_fisico-i.stock_reservado)';
 const listProducts = includeInventory => wrap(async(req,res)=>{
  const filtro=text(req.query.buscar).slice(0,150),categoria=text(req.query.categoria);
  const proveedor=req.query.proveedor_id===undefined?null:posInt(req.query.proveedor_id);
  if(req.query.proveedor_id!==undefined&&!proveedor)fail('Proveedor inválido');
  const sorting={recommended:'p.id', 'price-up':'p.precio ASC,p.id', 'price-down':'p.precio DESC,p.id',name:'p.nombre,p.id'};
+ if(includeInventory)sorting.prioridad=`CASE WHEN ${availableStock}=0 THEN 0 WHEN ${availableStock}<=i.stock_minimo THEN 1 ELSE 2 END, ${availableStock}, p.id`;
  const sort=text(req.query.sort)||'recommended';
  const order=Object.hasOwn(sorting,sort)?sorting[sort]:null;
  if(!order)fail('Orden inválido');
+ const criticalFilter=includeInventory&&req.query.stock==='critico'?`AND ${availableStock}<=i.stock_minimo`:'';
  const from=`FROM producto p JOIN inventario i ON i.producto_id=p.id JOIN categoria c ON c.id=p.categoria_id
+ ${includeInventory?'JOIN proveedor pr ON pr.id=p.proveedor_id':''}
  WHERE p.activo AND ($1='' OR p.nombre ILIKE '%'||$1||'%' OR p.sku ILIKE '%'||$1||'%' OR c.nombre ILIKE '%'||$1||'%')
- AND ($2='' OR c.nombre=$2) AND ($3::bigint IS NULL OR p.proveedor_id=$3)`;
- const inventory=includeInventory?'i.stock_fisico,i.stock_reservado,i.stock_minimo,':'';
+ AND ($2='' OR c.nombre=$2) AND ($3::bigint IS NULL OR p.proveedor_id=$3) ${criticalFilter}`;
+ const inventory=includeInventory?'i.stock_fisico,i.stock_reservado,i.stock_minimo,p.proveedor_id,pr.nombre proveedor,':'';
  res.json(await readPage(req.query,q,{sql:`SELECT p.id,p.sku,p.nombre,p.precio,p.categoria_id,c.nombre categoria,
- ${inventory}(i.stock_fisico-i.stock_reservado) disponible,
- CASE WHEN i.stock_fisico-i.stock_reservado=0 THEN 'Sin stock' WHEN i.stock_fisico-i.stock_reservado<=i.stock_minimo THEN 'Bajo stock' ELSE 'En stock' END estado
+ ${inventory}${availableStock} disponible,
+ CASE WHEN ${availableStock}=0 THEN 'Sin stock' WHEN ${availableStock}<=i.stock_minimo THEN 'Bajo stock' ELSE 'En stock' END estado
  ${from}`,countSql:`SELECT COUNT(*) total ${from}`,params:[filtro,categoria,proveedor],order}));
 });
 app.get('/api/productos',listProducts(false));
-app.get('/api/inventario',auth,roles(R.ADMIN,R.STORE),listProducts(true));
+app.get('/api/inventario',auth,roles(R.ADMIN,R.STORE),(_req,res,next)=>{
+ res.set('Cache-Control','no-store');
+ next();
+},listProducts(true));
 let categoryCache;
 app.get('/api/categorias',wrap(async(_req,res)=>{
  if(!categoryCache||categoryCache.expires<Date.now()){
@@ -190,6 +197,7 @@ app.patch('/api/pedidos/:id/estado',auth,roles(R.STORE),wrap(async(req,res)=>{
  });res.json(out);
 }));
 app.get('/api/movimientos',auth,roles(R.ADMIN,R.STORE),wrap(async(req,res)=>{
+ res.set('Cache-Control','no-store');
  res.json(await readPage(req.query,q,{sql:`SELECT m.id,m.tipo,m.cantidad,m.motivo,m.creado_en,p.nombre producto,u.nombre usuario
  FROM movimiento_inventario m JOIN producto p ON p.id=m.producto_id LEFT JOIN usuario u ON u.id=m.usuario_id`,
  countSql:'SELECT COUNT(*) total FROM movimiento_inventario',order:'m.id DESC'}));
@@ -201,9 +209,13 @@ app.post('/api/inventario/ajuste',auth,roles(R.STORE),wrap(async(req,res)=>{
  const updated=await tx(async c=>{
   const {rows}=await c.query(stockSql,[id]);const p=rows[0];if(!p)fail('Producto no encontrado',404);
   if(p.stock_fisico+delta<p.stock_reservado)fail('El ajuste afectaría unidades reservadas',409);
-  await c.query('UPDATE inventario SET stock_fisico=stock_fisico+$1,actualizado_en=NOW() WHERE producto_id=$2',[delta,id]);
+  const {rows:[stock]}=await c.query(`UPDATE inventario
+   SET stock_fisico=stock_fisico+$1,actualizado_en=NOW()
+   WHERE producto_id=$2
+   RETURNING stock_fisico,stock_fisico-stock_reservado AS disponible`,[delta,id]);
+  if(!stock)fail('No se pudo actualizar el stock del producto',409);
   await c.query('INSERT INTO movimiento_inventario(producto_id,usuario_id,tipo,cantidad,motivo) VALUES($1,$2,$3,$4,$5)',[id,req.user.id,delta>0?'AJUSTE_POSITIVO':'AJUSTE_NEGATIVO',Math.abs(delta),motivo]);
-  return {producto_id:id,stock_fisico:p.stock_fisico+delta};
+  return {producto_id:id,sku:p.sku,...stock};
  });res.json(updated);
 }));
 app.get('/api/reposiciones',auth,roles(R.ADMIN,R.STORE,R.BOSS),wrap(async(req,res)=>{

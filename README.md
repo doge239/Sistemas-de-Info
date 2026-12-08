@@ -78,9 +78,9 @@ Los pedidos online permiten elegir retiro en sucursal o envío a domicilio. Por 
 
 ## Power BI para la presentación
 
-Para la presentación, abre `PC Factory KPI - Presentacion.pbix` desde el Escritorio en Power BI Desktop. El archivo conserva los datos de la última carga y contiene tres páginas, Inventario, Ventas y Reposiciones. El informe permite filtrar por fecha, categoría, proveedor, producto o canal, según la página.
+Con Docker Compose en ejecución, conecta tu informe en Power BI Desktop a **PostgreSQL**. El servidor es `127.0.0.1:5434` y la base es `pcfactory`. Si Power BI solicita credenciales, elige **Base de datos** e ingresa el usuario de lectura `pcfactory_bi` y la contraseña de demostración `pcfactory-bi-demo`.
 
-Power BI usa PostgreSQL en Docker como origen, con el parámetro `UsarPostgreSQL` activado. En la primera conexión de cada equipo, usa autenticación de base de datos con el usuario de lectura `pcfactory_bi` y la contraseña de demostración `pcfactory-bi-demo`. El servidor es `127.0.0.1:5434` y la base es `pcfactory`. Una vez conectado, usa **Inicio → Actualizar** para traer datos nuevos. El archivo de presentación conserva los datos de la última carga para abrirlo sin conexión.
+El modelo de `PC Factory KPI.pbip` usa las vistas `analitica.productos`, `analitica.ventas` y `analitica.reposiciones` cuando el parámetro `UsarPostgreSQL` está activado. Usa **Inicio → Actualizar** después de registrar cambios, como un ajuste de Bodega. Puedes guardar el informe en Power BI Desktop para conservar la última carga en el equipo.
 
 En Reposiciones, las columnas visibles muestran la fecha registrada o el estado correspondiente, como **Por decidir**, **Por recibir** o **No aplica**. Las columnas de fecha y duración numéricas siguen disponibles en el modelo para los cálculos. El promedio de reposición usa las solicitudes con duración registrada.
 

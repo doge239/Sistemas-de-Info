@@ -104,5 +104,23 @@ for(const estado of ['ENTREGADA','CANCELADA'])test(`${estado}: reserva inconsist
 });
 test('ajuste no consume unidades reservadas',async t=>{const f=await fixture(t,{rol:'BODEGA',handle:()=>result([{stock_fisico:5,stock_reservado:4}])});assert.equal((await f.request('/inventario/ajuste',{body:{producto_id:1,delta:-2,motivo:'Conteo físico'}})).status,409);});
 test('ajuste rechaza booleanos',async t=>{const f=await fixture(t,{rol:'BODEGA'});assert.equal((await f.request('/inventario/ajuste',{body:{producto_id:1,delta:true,motivo:'Conteo físico'}})).status,400);});
+test('ajuste confirma el saldo guardado y revierte si no se actualiza la fila',async t=>{
+ for(const rows of [[{stock_fisico:7,disponible:5}],[]]){
+  const f=await fixture(t,{rol:'BODEGA',handle:sql=>{
+   if(sql.includes('FOR UPDATE OF i'))return result([{sku:'PFA001',stock_fisico:5,stock_reservado:2}]);
+   return sql.startsWith('UPDATE inventario')?result(rows):result();
+  }});
+  const response=await f.request('/inventario/ajuste',{body:{producto_id:1,delta:2,motivo:'Conteo físico'}});
+  if(rows.length){
+   assert.equal(response.status,200);
+   assert.deepEqual(response.data,{producto_id:1,sku:'PFA001',...rows[0]});
+   assert.ok(f.calls.some(x=>x.sql==='COMMIT'));
+  }else{
+   assert.equal(response.status,409);
+   assert.ok(f.calls.some(x=>x.sql==='ROLLBACK'));
+   assert.ok(!f.calls.some(x=>x.sql.startsWith('INSERT INTO movimiento_inventario')));
+  }
+ }
+});
 test('recepción rechazada o ya recibida no aumenta stock',async t=>{for(const estado of ['RECHAZADA','RECIBIDA','PENDIENTE']){const f=await fixture(t,{rol:'BODEGA',handle:()=>result([{estado}])});assert.equal((await f.request('/reposiciones/1/recepcion',{body:{}})).status,409);assert.ok(!f.calls.some(x=>x.sql.startsWith('UPDATE inventario')));}});
 test('reposición de producto de otro proveedor revierte',async t=>{const f=await fixture(t,{rol:'BODEGA',handle:sql=>sql.startsWith('SELECT id FROM proveedor')?result([{id:1}]):sql.startsWith('INSERT INTO solicitud')?result([{id:1}]):result([{proveedor_id:2}])});assert.equal((await f.request('/reposiciones',{body:{proveedor_id:1,items:[{producto_id:1,cantidad:1}]}})).status,400);assert.ok(f.calls.some(x=>x.sql==='ROLLBACK'));});

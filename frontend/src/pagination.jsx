@@ -48,9 +48,9 @@ export function ListSearch({value, onChange, label = 'Buscar registros'}) {
   return <div className="list-search"><Search size={18}/><input type="search" aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)}/></div>;
 }
 
-export function EntityPicker({type = 'productos', value, onChange, supplier, label = 'Producto'}) {
+export function EntityPicker({type = 'productos', value, onChange, supplier, label = 'Producto', initialItem = null}) {
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(initialItem);
   const settled = useDebounced(search);
   const resource = usePagedResource('/' + type, {buscar: settled, proveedor_id: supplier});
   const items = selected && String(selected.id) === String(value) && !resource.items.some(item => String(item.id) === String(value)) ? [selected, ...resource.items] : resource.items;

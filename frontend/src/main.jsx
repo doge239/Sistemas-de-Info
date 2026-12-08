@@ -94,20 +94,84 @@ function Dashboard({rol,onNavigate}){
  </>;
 }
 
-function Inventory({rol}){
+function Inventory({rol,onRestock}){
+ const warehouse=rol==='BODEGA';
  const [search,setSearch]=useState(''),[selected,setSelected]=useState(''),[delta,setDelta]=useState(''),[motivo,setMotivo]=useState('');
  const [message,setMessage]=useState(''),[error,setError]=useState('');
+ const [saving,setSaving]=useState(false);
+ const [criticalOnly,setCriticalOnly]=useState(false);
  const settled=useDebounced(search);
- const stock=usePagedResource('/inventario',{buscar:settled}),movements=usePagedResource('/movimientos');
+ const stock=usePagedResource('/inventario',{buscar:settled,sort:warehouse?'prioridad':'',stock:criticalOnly?'critico':''});
+ const movements=usePagedResource('/movimientos');
  const products=stock.items,mov=movements.items,loading=stock.loading;
- function load(){stock.reload();movements.reload();}
- async function adjust(e){e.preventDefault();setError('');try{await post('/inventario/ajuste',{producto_id:Number(selected),delta:Number(delta),motivo});setMessage('Movimiento registrado y stock actualizado');setDelta('');setMotivo('');load();}catch(ex){setError(errMsg(ex));}}
+ async function adjust(e){
+  e.preventDefault();
+  if(saving)return;
+  setMessage('');
+  setError('');
+  setSaving(true);
+  try{
+   const updated=await post('/inventario/ajuste',{producto_id:Number(selected),delta:Number(delta),motivo});
+   setMessage(`${updated.sku} · Stock físico: ${updated.stock_fisico} · Disponible: ${updated.disponible}`);
+   setCriticalOnly(false);
+   setSearch(updated.sku);
+   stock.setPage(1);
+   stock.reload();
+   movements.setPage(1);
+   movements.reload();
+   setDelta('');
+   setMotivo('');
+  }catch(ex){setError(errMsg(ex));}
+  finally{setSaving(false);}
+ }
  if(loading&&!stock.key)return <ContentSkeleton/>;
- return <><div className="page-title"><h1>{rol==='BODEGA'?'Existencias de bodega':'Inventario de la sucursal'}</h1></div><BoxMessage text={message}/><BoxMessage text={error||stock.error||movements.error} type="error"/><div className={rol==='BODEGA'?'stock-desk stock-desk-editable':'stock-desk'}><Card title="Stock de productos"><ListSearch value={search} onChange={setSearch} label="Buscar por producto o SKU"/><div className="table-wrap"><table><thead><tr><th>SKU</th><th>Producto</th><th>Físico</th><th>Reservado</th><th>Disponible</th><th>Mínimo</th><th>Estado</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.sku}</td><td>{p.nombre}</td><td>{p.stock_fisico}</td><td>{p.stock_reservado}</td><td><b>{p.disponible}</b></td><td>{p.stock_minimo}</td><td><Badge value={p.estado}/></td></tr>)}</tbody></table></div><Pagination resource={stock} label="productos"/></Card>{rol==='BODEGA'&&<Card title="Ajustar existencias"><form onSubmit={adjust} className="form-grid"><EntityPicker value={selected} onChange={setSelected}/><label>Cambio en unidades<input type="number" placeholder="Ej.: +5 o -2" value={delta} onChange={e=>setDelta(e.target.value)} required/></label><label className="wide">Motivo del movimiento<input value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Ej.: conteo físico de bodega" required minLength={5}/></label><button className="btn">Registrar ajuste</button></form></Card>}<Card title="Movimientos recientes"><div className="movements">{mov.map(x=><div key={x.id}><Badge value={x.tipo}/><div><b>{x.producto}</b><small>{new Date(x.creado_en).toLocaleString('es-CL')}</small></div><strong>{x.cantidad}</strong></div>)}</div><Pagination resource={movements} label="movimientos"/></Card></div></>;
+ return <>
+  <div className="page-title"><h1>{warehouse?'Existencias de bodega':'Inventario de la sucursal'}</h1></div>
+  <BoxMessage text={message}/>
+  <BoxMessage text={error||stock.error||movements.error} type="error"/>
+  <div className={warehouse?'stock-desk stock-desk-editable':'stock-desk'}>
+   <Card title="Stock de productos">
+    {warehouse&&<div className="work-filters" role="group" aria-label="Filtrar existencias">
+     <button type="button" aria-pressed={!criticalOnly} onClick={()=>setCriticalOnly(false)}>Todos</button>
+     <button type="button" aria-pressed={criticalOnly} onClick={()=>setCriticalOnly(true)}>Requieren reposición</button>
+    </div>}
+    <ListSearch value={search} onChange={setSearch} label="Buscar por producto o SKU"/>
+    <div className="table-wrap" aria-busy={loading}>
+     <table>
+      <thead><tr><th>SKU</th><th>Producto</th><th>Físico</th><th>Reservado</th><th>Disponible</th><th>Mínimo</th><th>Estado</th>{warehouse&&<th>Acciones</th>}</tr></thead>
+      <tbody>{!loading&&products.map(p=><tr key={p.id}>
+       <td>{p.sku}</td><td>{p.nombre}</td><td>{p.stock_fisico}</td><td>{p.stock_reservado}</td>
+       <td><b>{p.disponible}</b></td><td>{p.stock_minimo}</td><td><Badge value={p.estado}/></td>
+       {warehouse&&<td>{p.disponible<=p.stock_minimo&&<div className="row-actions">
+        <button type="button" aria-label={`Pedir reposición de ${p.nombre}`} onClick={()=>onRestock(p)}>Pedir reposición</button>
+       </div>}</td>}
+      </tr>)}</tbody>
+     </table>
+     {loading ? <p className="empty">Cargando existencias…</p> : !stock.error&&!products.length&&<p className="empty">No hay productos que coincidan con la búsqueda y los filtros.</p>}
+    </div>
+    <Pagination resource={stock} label="productos"/>
+   </Card>
+   {warehouse&&<Card title="Ajustar existencias">
+    <form onSubmit={adjust} className="form-grid">
+     <EntityPicker value={selected} onChange={setSelected}/>
+     <label>Cambio en unidades<input type="number" placeholder="Ej.: +5 o -2" value={delta} onChange={e=>setDelta(e.target.value)} required/></label>
+     <label className="wide">Motivo del movimiento<input value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Ej.: conteo físico de bodega" required minLength={5}/></label>
+     <button type="submit" className="btn" disabled={saving}>{saving?'Guardando…':'Registrar ajuste'}</button>
+    </form>
+   </Card>}
+   <Card title="Movimientos recientes">
+    <div className="movements">{mov.map(x=><div key={x.id}><Badge value={x.tipo}/><div><b>{x.producto}</b><small>{new Date(x.creado_en).toLocaleString('es-CL')}</small></div><strong>{x.cantidad}</strong></div>)}</div>
+    <Pagination resource={movements} label="movimientos"/>
+   </Card>
+  </div>
+ </>;
 }
-function Restock({rol}){
+function Restock({rol,initialProduct}){
  const warehouse=rol==='BODEGA', canDecide=rol==='JEFATURA';
- const [supplier,setSupplier]=useState(''),[product,setProduct]=useState(''),[qty,setQty]=useState(10),[obs,setObs]=useState('');
+ const initialSupplier=initialProduct?{id:initialProduct.proveedor_id,nombre:initialProduct.proveedor}:null;
+ const [supplier,setSupplier]=useState(initialSupplier?String(initialSupplier.id):'');
+ const [product,setProduct]=useState(initialProduct?String(initialProduct.id):'');
+ const [qty,setQty]=useState(10),[obs,setObs]=useState('');
  const [message,setMessage]=useState(''),[error,setError]=useState('');
  const [status,setStatus]=useState(warehouse?'':'PENDIENTE'),[busy,setBusy]=useState(false);
  const resource=usePagedResource('/reposiciones',{estado:status});
@@ -177,8 +241,8 @@ function Restock({rol}){
    </Card>
    {warehouse&&<Card title="Nueva solicitud">
     <form onSubmit={create} className="form-grid">
-     <EntityPicker type="proveedores" value={supplier} onChange={value=>{setSupplier(value);setProduct('');}} label="Proveedor"/>
-     {supplier&&<EntityPicker key={supplier} value={product} onChange={setProduct} supplier={supplier}/>}
+     <EntityPicker type="proveedores" value={supplier} initialItem={initialSupplier} onChange={value=>{setSupplier(value);setProduct('');}} label="Proveedor"/>
+     {supplier&&<EntityPicker key={supplier} value={product} initialItem={initialProduct} onChange={setProduct} supplier={supplier}/>}
      <label>Cantidad<input type="number" min="1" max="100" value={qty} onChange={e=>setQty(e.target.value)} required/></label>
      <label>Observaciones<input value={obs} onChange={e=>setObs(e.target.value)} placeholder="Motivo de reposición"/></label>
      <button className="btn" disabled={busy||!supplier||!product}>Crear solicitud</button>
@@ -243,15 +307,17 @@ function UsersPage({currentUserId}){
 function App(){
  const [user,setUser]=useState(null);
  const [page,setPage]=useState('catalogo');
+ const [restockProduct,setRestockProduct]=useState(null);
  const [checkingSession,setCheckingSession]=useState(()=>Boolean(localStorage.getItem('pcf_token')));
  const [showLogin,setShowLogin]=useState(false);
- function login(u){setUser(u);setPage(initialPage(u.rol));setShowLogin(false);}
- function logout(){localStorage.removeItem('pcf_user');localStorage.removeItem('pcf_token');setUser(null);setPage('catalogo');}
+ function navigateWorkspace(next,product=null){setRestockProduct(product);setPage(next);}
+ function login(u){setUser(u);navigateWorkspace(initialPage(u.rol));setShowLogin(false);}
+ function logout(){localStorage.removeItem('pcf_user');localStorage.removeItem('pcf_token');setUser(null);navigateWorkspace('catalogo');}
  useEffect(()=>{
   if(!localStorage.getItem('pcf_token'))return;
   let cancelled=false;
   async function refreshIdentity(){
-   try{const current=await api('/auth/me');if(cancelled)return;setUser(current);if(current.rol!==user?.rol)setPage(initialPage(current.rol));}
+   try{const current=await api('/auth/me');if(cancelled)return;setUser(current);if(current.rol!==user?.rol)navigateWorkspace(initialPage(current.rol));}
    catch(ex){if(!cancelled&&ex.status===401)logout();}
    finally{if(!cancelled)setCheckingSession(false);}
   }
@@ -278,7 +344,7 @@ function App(){
        <img src="/images/brand/pc-factory-logo.svg" alt="PC Factory" width="912" height="253"/>
      </picture>
      <nav aria-label="Módulos de trabajo">
-       {allowed.map(({key,label,icon:Icon})=><button key={key} className={'nav-link '+(currentPage===key?'active':'')} aria-label={label} aria-current={currentPage===key?'page':undefined} title={label} onClick={()=>setPage(key)}><Icon size={19} aria-hidden="true"/><span>{label}</span></button>)}
+       {allowed.map(({key,label,icon:Icon})=><button key={key} className={'nav-link '+(currentPage===key?'active':'')} aria-label={label} aria-current={currentPage===key?'page':undefined} title={label} onClick={()=>{if(currentPage!==key)navigateWorkspace(key);}}><Icon size={19} aria-hidden="true"/><span>{label}</span></button>)}
      </nav>
      <div className="side-footer"><div className="side-location"><Store size={17}/> Sucursal Antofagasta</div></div>
    </aside>
@@ -293,10 +359,10 @@ function App(){
      </header>
      <main>
        <div className="workspace-module" key={currentPage}>
-         {currentPage==='inicio'&&<Dashboard rol={user.rol} onNavigate={setPage}/>}
+         {currentPage==='inicio'&&<Dashboard rol={user.rol} onNavigate={navigateWorkspace}/>}
          {currentPage==='pedidos'&&<Orders rol={user.rol}/>}
-         {currentPage==='inventario'&&<Inventory rol={user.rol}/>}
-         {currentPage==='reposiciones'&&<Restock rol={user.rol}/>}
+         {currentPage==='inventario'&&<Inventory rol={user.rol} onRestock={product=>navigateWorkspace('reposiciones',product)}/>}
+         {currentPage==='reposiciones'&&<Restock rol={user.rol} initialProduct={restockProduct}/>}
          {currentPage==='usuarios'&&<UsersPage currentUserId={user.id}/>}
        </div>
      </main>
