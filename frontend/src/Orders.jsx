@@ -28,7 +28,7 @@ function OrderDelivery({order}) {
       {home ? <Truck size={17}/> : <Store size={17}/>}
       {home ? 'Envío a domicilio' : 'Retiro en sucursal'}
     </span>
-    {home ? address && <details className="delivery-details">
+    {home ? (address ? <details className="delivery-details">
       <summary>Ver datos de entrega</summary>
       <div>
         <p><User size={15}/><span>{address.destinatario}</span></p>
@@ -37,7 +37,7 @@ function OrderDelivery({order}) {
         {address.referencia && <p>Referencia: {address.referencia}</p>}
         <small>Costo y fecha de envío por coordinar.</small>
       </div>
-    </details> : <small className="pickup-branch">Sucursal Antofagasta</small>}
+    </details> : <small className="pickup-branch">Sin datos de entrega registrados</small>) : <small className="pickup-branch">Sucursal Antofagasta</small>}
   </div>;
 }
 
@@ -100,10 +100,17 @@ export default function Orders({rol, onContinueShopping}) {
         </ul>
       ) : (
         <div className="card orders-card"><div className="table-wrap"><table>
-          <thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total productos</th><th>Entrega</th><th>Estado</th>{canOperate && <th>Acciones</th>}</tr></thead>
+          <thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Productos</th><th>Total productos</th><th>Entrega</th><th>Estado</th>{canOperate && <th>Acciones</th>}</tr></thead>
           <tbody>{resource.items.map(order => <tr key={order.id}>
             <td><b>#{order.id}</b></td><td>{order.cliente || 'Cliente de demostración'}</td>
-            <td>{dateFormat.format(new Date(order.creado_en))}</td><td>{money(order.total)}</td>
+            <td>{dateFormat.format(new Date(order.creado_en))}</td>
+            <td>{order.productos?.length ? <ul className="order-products">
+              {order.productos.map(product => <li key={product.id}>
+                <strong>{product.cantidad} × {product.nombre}</strong>
+                <small>SKU {product.sku}</small>
+              </li>)}
+            </ul> : <span className="muted">Sin productos registrados</span>}</td>
+            <td>{money(order.total)}</td>
             <td><OrderDelivery order={order}/></td><td><OrderStatus order={order}/></td>
             {canOperate && <td><WarehouseActions order={order} disabled={busy !== null} onChange={change}/></td>}
           </tr>)}</tbody>

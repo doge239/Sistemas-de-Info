@@ -17,6 +17,7 @@ WORKDIR /app
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY backend/src.js backend/app.js backend/pagination.js backend/delivery.js ./
+COPY database/06_ajustes_inventario.sql /database/
 COPY --from=frontend-build /frontend/dist ./public
 COPY backend/scripts/seedUsers.js database/demo/09_datos_presentacion.sql database/demo/10_catalogo_ampliado.sql ./scripts/
 USER node

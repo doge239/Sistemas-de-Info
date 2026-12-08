@@ -4,6 +4,15 @@ import {api, post, money, errMsg} from './api';
 import {ProductImage, CatalogSkeleton} from './loading';
 import {useDebounced, usePagedResource, Pagination} from './pagination';
 
+const deliveryFields = [
+  {name: 'destinatario', label: 'Nombre del destinatario', autoComplete: 'shipping name', maxLength: 100, wide: true},
+  {name: 'telefono', label: 'Teléfono', type: 'tel', autoComplete: 'shipping tel', maxLength: 30, wide: true},
+  {name: 'direccion', label: 'Dirección y número', autoComplete: 'shipping address-line1', maxLength: 200, wide: true},
+  {name: 'comuna', label: 'Comuna', autoComplete: 'shipping address-level2', maxLength: 100},
+  {name: 'region', label: 'Región', autoComplete: 'shipping address-level1', maxLength: 100},
+  {name: 'referencia', label: 'Depto. o referencia (opcional)', maxLength: 200, wide: true, optional: true},
+];
+
 function ProductQuantity({product, quantity, disabled, onChange}) {
   const [draft, setDraft] = useState(String(quantity));
   const maximum = Number(product.disponible);
@@ -33,6 +42,7 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState([]), [payment, setPayment] = useState('EFECTIVO');
   const [delivery, setDelivery] = useState('RETIRO_SUCURSAL');
+  const [address, setAddress] = useState({});
   const [message, setMessage] = useState(''), [actionError, setError] = useState('');
   const [busy, setBusy] = useState(false), [sort, setSort] = useState('recommended');
   const debouncedSearch = useDebounced(search);
@@ -41,6 +51,7 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
   const loading = resource.loading || search !== debouncedSearch;
   const error = actionError || resource.error;
   const load = resource.reload;
+  useEffect(() => { if (guest) setAddress({}); }, [guest]);
   useEffect(() => {
     const controller = new AbortController();
     api('/categorias', {signal: controller.signal}).then(rows => setCategories(rows.map(c => c.nombre))).catch(() => {});
@@ -60,14 +71,17 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
     setCart(items => items.map(item => item.id === product.id ? {...item, disponible:product.disponible, qty:quantity} : item).filter(item => item.qty > 0));
   }
   const total = cart.reduce((sum, item) => sum + item.qty * Number(item.precio), 0);
+  const homeDelivery = online && delivery === 'DOMICILIO';
+  const showAddress = homeDelivery && !guest && cart.length > 0;
   async function checkout(event) {
     event.preventDefault();
     if (guest) { onRequestLogin(); return; }
     setBusy(true); setError(''); setMessage('');
     try {
       const data = {items: cart.map(x => ({producto_id: x.id, cantidad: x.qty})), ...(online ? {tipo_entrega:delivery} : {metodo_pago: payment})};
+      if (homeDelivery) data.datos_entrega = address;
       const result = await post(online ? '/pedidos/online' : '/ventas/presencial', data);
-      setCart([]); setMessage(`${online ? (delivery==='DOMICILIO'?'Pedido con envío a domicilio confirmado':'Pedido para retiro confirmado') : 'Venta confirmada'} #${result.id} · ${money(result.total)}`); await load();
+      setCart([]); setAddress({}); setMessage(`${online ? (homeDelivery?'Pedido con envío a domicilio confirmado':'Pedido para retiro confirmado') : 'Venta confirmada'} #${result.id} · ${money(result.total)}`); await load();
     } catch (e) {
       setError(errMsg(e));
       if (e.status === 401) onSessionExpired?.();
@@ -91,7 +105,7 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
         {cart.some(item => item.id === p.id) ? <ProductQuantity product={p} quantity={cart.find(item => item.id === p.id).qty} disabled={busy} onChange={value => setProductQuantity(p, value)}/> : <button className="btn full add-button" onClick={() => add(p)} disabled={p.disponible <= 0 || busy} aria-label={`Agregar ${p.nombre}`}><Plus size={17}/> Agregar al carrito</button>}
       </article>)}</div> : <div className="catalog-empty"><Search size={34}/><h3>{error ? 'El catálogo no está disponible' : 'No encontramos productos'}</h3><p>{error ? 'Vuelve a intentar cargar los productos.' : 'Prueba otra búsqueda o explora una categoría diferente.'}</p>{!error && <button className="btn" onClick={() => { onSearch(''); onCategory(''); }}>Ver todos los productos</button>}</div>}
       <Pagination resource={{...resource, loading}} label="productos"/>
-    </div><aside className="card sticky-cart" id="carrito" aria-label={online ? 'Carrito de compras' : 'Detalle de la venta'}><h3><ShoppingCart size={20}/>{online ? 'Tu carrito' : 'Detalle de la venta'}<span className="count" aria-live="polite">{count}</span></h3>
+    </div><aside className={'card sticky-cart' + (showAddress ? ' cart-with-address' : '')} id="carrito" aria-label={online ? 'Carrito de compras' : 'Detalle de la venta'}><h3><ShoppingCart size={20}/>{online ? 'Tu carrito' : 'Detalle de la venta'}<span className="count" aria-live="polite">{count}</span></h3>
       {cart.length === 0 ? <p className="cart-empty">{online ? 'Tu carrito está vacío.' : 'Agrega los productos que el cliente eligió.'}</p> : cart.map(x => <div className="cart-row" key={x.id}><div><b>{x.nombre}</b><small>{money(x.precio)}</small><div className="qty"><button disabled={busy} aria-label={`Quitar una unidad de ${x.nombre}`} onClick={() => change(x.id, -1)}><Minus size={13}/></button><b>{x.qty}</b><button disabled={busy} aria-label={`Agregar una unidad de ${x.nombre}`} onClick={() => change(x.id, 1)}><Plus size={13}/></button></div></div><button className="remove-item" disabled={busy} aria-label={`Eliminar ${x.nombre} del carrito`} onClick={() => setCart(items => items.filter(i => i.id !== x.id))}><X size={16}/></button></div>)}
       <div className="total"><span>Total</span><b>{money(total)}</b></div>
       <form className="checkout-form" onSubmit={checkout}>
@@ -99,7 +113,25 @@ export default function Commerce({online, guest = false, onRequestLogin, onSessi
           <label className={delivery==='RETIRO_SUCURSAL'?'selected':''}><input type="radio" name="tipo_entrega" value="RETIRO_SUCURSAL" checked={delivery==='RETIRO_SUCURSAL'} onChange={e=>setDelivery(e.target.value)}/><Store size={20}/><span><b>Retiro en sucursal</b><small>Antofagasta · Sin costo de retiro</small></span></label>
           <label className={delivery==='DOMICILIO'?'selected':''}><input type="radio" name="tipo_entrega" value="DOMICILIO" checked={delivery==='DOMICILIO'} onChange={e=>setDelivery(e.target.value)}/><Truck size={20}/><span><b>Envío a domicilio</b></span></label>
         </fieldset>
-        </> : <label>Método de pago<select value={payment} onChange={e => setPayment(e.target.value)}>{['EFECTIVO','TARJETA','TRANSFERENCIA','OTRO'].map(x => <option key={x}>{x}</option>)}</select></label>}
+        {showAddress && <fieldset className="delivery-address" disabled={busy}>
+          <legend>Datos de entrega</legend>
+          <div className="form-grid">
+            {deliveryFields.map(({name, label, type, autoComplete, maxLength, wide, optional}) => (
+              <label key={name} className={wide ? 'wide' : undefined}>{label}
+                <input name={name} type={type} autoComplete={autoComplete} maxLength={maxLength}
+                  value={address[name] ?? ''} onChange={e => setAddress({...address, [name]: e.target.value})} required={!optional}/>
+              </label>
+            ))}
+          </div>
+        </fieldset>}
+        </> : <label className="payment-field">Método de pago
+          <select name="metodo_pago" value={payment} disabled={busy} onChange={e => setPayment(e.target.value)}>
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="TARJETA">Tarjeta</option>
+            <option value="TRANSFERENCIA">Transferencia</option>
+            <option value="OTRO">Otro</option>
+          </select>
+        </label>}
         {actionError&&<p className="checkout-error" role="alert">{actionError}</p>}
         <button type="submit" className="btn full checkout-button" disabled={!cart.length || busy || loading}>{busy ? 'Procesando…' : online ? 'Confirmar pedido' : 'Confirmar venta'}<ChevronRight size={17}/></button>
       </form>

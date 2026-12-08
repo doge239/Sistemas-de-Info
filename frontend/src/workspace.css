@@ -176,6 +176,11 @@ button.priority-row:hover { background: #f1f4ee; }
 .inventory-summary small { display: block; color: var(--work-muted); }
 .stock-desk-editable, .workspace-shell .users-layout { grid-template-columns: minmax(0, 1fr) minmax(248px, 290px); }
 .stock-desk-editable > :nth-child(3) { grid-column: 1 / -1; }
+.restock-reason { margin-top: 8px; line-height: 1.5; }
+.restock-reason strong { color: var(--work-accent); }
+.restock-reason p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.adjustment-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
+td.adjustment-reason { min-width: 170px; }
 .workspace-shell .stock-desk .form-grid,
 .workspace-shell .users-layout > .card:last-child .form-grid { grid-template-columns: 1fr; }
 .account-email { display: block; margin-top: 3px; color: var(--work-muted); }

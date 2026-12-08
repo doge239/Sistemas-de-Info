@@ -164,14 +164,22 @@ function orderView(value){
  fail('Vista de pedidos inválida');
 }
 app.get('/api/pedidos/mios',auth,roles(R.CLIENT),wrap(async(req,res)=>{
+ res.set('Cache-Control','no-store');
  const where=`WHERE usuario_id=$1 AND canal='ONLINE'${orderView(req.query.vista)}`;
  res.json(await readPage(req.query,q,{sql:`SELECT id,canal,estado,total,creado_en,tipo_entrega,datos_entrega FROM venta ${where}`,
  countSql:`SELECT COUNT(*) total FROM venta ${where}`,params:[req.user.id],order:'id DESC'}));
 }));
 app.get('/api/pedidos',auth,roles(R.ADMIN,R.STORE),wrap(async(req,res)=>{
+ res.set('Cache-Control','no-store');
  const view=orderView(req.query.vista);
- res.json(await readPage(req.query,q,{sql:`SELECT v.id,v.estado,v.total,v.creado_en,v.tipo_entrega,v.datos_entrega,u.nombre cliente
- FROM venta v LEFT JOIN usuario u ON u.id=v.usuario_id WHERE v.canal='ONLINE'${view}`,
+ res.json(await readPage(req.query,q,{sql:`SELECT v.id,v.estado,v.total,v.creado_en,v.tipo_entrega,v.datos_entrega,u.nombre cliente,
+ COALESCE(details.productos,'[]'::jsonb) productos
+ FROM venta v LEFT JOIN usuario u ON u.id=v.usuario_id
+ LEFT JOIN LATERAL (
+  SELECT jsonb_agg(jsonb_build_object('id', d.id, 'sku', p.sku, 'nombre', p.nombre, 'cantidad', d.cantidad)
+    ORDER BY p.nombre,p.sku,d.id) productos
+  FROM detalle_venta d JOIN producto p ON p.id=d.producto_id WHERE d.venta_id=v.id
+ ) details ON TRUE WHERE v.canal='ONLINE'${view}`,
  countSql:`SELECT COUNT(*) total FROM venta WHERE canal='ONLINE'${view}`,order:'v.id DESC'}));
 }));
 app.patch('/api/pedidos/:id/estado',auth,roles(R.STORE),wrap(async(req,res)=>{
@@ -206,17 +214,55 @@ app.post('/api/inventario/ajuste',auth,roles(R.STORE),wrap(async(req,res)=>{
  const rawDelta=req.body.delta;
  const id=posInt(req.body.producto_id),delta=(typeof rawDelta==='number'||typeof rawDelta==='string'&&/^-?\d+$/.test(rawDelta))?Number(rawDelta):NaN,motivo=text(req.body.motivo);
  if(!id||!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>10000||motivo.length<5)fail('Producto, cantidad no nula y motivo de al menos 5 caracteres son obligatorios');
+ const {rows:[request]}=await q(`INSERT INTO solicitud_ajuste_inventario(producto_id,solicitado_por,delta,motivo)
+  SELECT p.id,$2,$3,$4 FROM producto p JOIN inventario i ON i.producto_id=p.id WHERE p.id=$1 AND p.activo
+  RETURNING id,producto_id,delta,motivo,estado,creada_en`,[id,req.user.id,delta,motivo]);
+ if(!request)fail('Producto no encontrado',404);
+ res.status(201).json(request);
+}));
+app.get('/api/inventario/ajustes',auth,roles(R.STORE,R.BOSS),wrap(async(req,res)=>{
+ res.set('Cache-Control','no-store');
+ const estado=text(req.query.estado);
+ if(estado&&!['PENDIENTE','APROBADA','RECHAZADA'].includes(estado))fail('Estado de ajuste inválido');
+ const where="WHERE ($1='' OR a.estado=$1) AND ($2::bigint IS NULL OR a.solicitado_por=$2)";
+ res.json(await readPage(req.query,q,{
+  sql:`SELECT a.id,a.delta,a.motivo,a.estado,a.creada_en,a.decidida_en,p.sku,p.nombre producto,
+   u.nombre solicitante,i.stock_fisico,i.stock_reservado
+   FROM solicitud_ajuste_inventario a JOIN producto p ON p.id=a.producto_id
+   JOIN usuario u ON u.id=a.solicitado_por LEFT JOIN inventario i ON i.producto_id=a.producto_id ${where}`,
+  countSql:`SELECT COUNT(*) total FROM solicitud_ajuste_inventario a ${where}`,
+  params:[estado,req.user.rol===R.STORE?req.user.id:null],order:'a.id DESC',
+ }));
+}));
+app.patch('/api/inventario/ajustes/:id/decision',auth,roles(R.BOSS),wrap(async(req,res)=>{
+ const id=posInt(req.params.id),estado=text(req.body.estado).toUpperCase();
+ if(!id||!['APROBADA','RECHAZADA'].includes(estado))fail('Decisión inválida');
  const updated=await tx(async c=>{
-  const {rows}=await c.query(stockSql,[id]);const p=rows[0];if(!p)fail('Producto no encontrado',404);
-  if(p.stock_fisico+delta<p.stock_reservado)fail('El ajuste afectaría unidades reservadas',409);
-  const {rows:[stock]}=await c.query(`UPDATE inventario
-   SET stock_fisico=stock_fisico+$1,actualizado_en=NOW()
-   WHERE producto_id=$2
-   RETURNING stock_fisico,stock_fisico-stock_reservado AS disponible`,[delta,id]);
-  if(!stock)fail('No se pudo actualizar el stock del producto',409);
-  await c.query('INSERT INTO movimiento_inventario(producto_id,usuario_id,tipo,cantidad,motivo) VALUES($1,$2,$3,$4,$5)',[id,req.user.id,delta>0?'AJUSTE_POSITIVO':'AJUSTE_NEGATIVO',Math.abs(delta),motivo]);
-  return {producto_id:id,sku:p.sku,...stock};
- });res.json(updated);
+  const {rows:[request]}=await c.query(`SELECT producto_id,delta,motivo,estado
+   FROM solicitud_ajuste_inventario WHERE id=$1 FOR UPDATE`,[id]);
+  if(!request)fail('Solicitud de ajuste no encontrada',404);
+  if(request.estado!=='PENDIENTE')fail('La solicitud de ajuste ya fue decidida',409);
+  const {producto_id,delta,motivo}=request;
+  let movimientoId=null;
+  if(estado==='APROBADA'){
+   const {rows:[product]}=await c.query(stockSql,[producto_id]);
+   if(!product)fail('El producto ya no está disponible para ajustar',409);
+   const stock=product.stock_fisico+delta;
+   if(stock<0)fail('El ajuste dejaría el stock físico bajo cero',409);
+   if(stock<product.stock_reservado)fail('El ajuste afectaría unidades reservadas',409);
+   if(stock>2147483647)fail('El ajuste supera el máximo de stock permitido',409);
+   const {rowCount}=await c.query('UPDATE inventario SET stock_fisico=$1,actualizado_en=NOW() WHERE producto_id=$2',[stock,producto_id]);
+   if(rowCount!==1)fail('No se pudo actualizar el stock del producto',409);
+   const {rows:[movimiento]}=await c.query(`INSERT INTO movimiento_inventario(producto_id,usuario_id,tipo,cantidad,motivo)
+    VALUES($1,$2,$3,$4,$5) RETURNING id`,[producto_id,req.user.id,delta>0?'AJUSTE_POSITIVO':'AJUSTE_NEGATIVO',Math.abs(delta),motivo]);
+   movimientoId=movimiento.id;
+  }
+  const {rows:[decision]}=await c.query(`UPDATE solicitud_ajuste_inventario
+   SET estado=$1,decidido_por=$2,movimiento_id=$3,decidida_en=NOW() WHERE id=$4
+   RETURNING id,estado,decidida_en`,[estado,req.user.id,movimientoId,id]);
+  return decision;
+ });
+ res.json(updated);
 }));
 app.get('/api/reposiciones',auth,roles(R.ADMIN,R.STORE,R.BOSS),wrap(async(req,res)=>{
  const estado=text(req.query.estado);

@@ -1,7 +1,56 @@
 .checkout-form{display:flex;flex-direction:column;gap:16px}
 .checkout-error{font-size:14px;line-height:1.7;color:#991b1b;background:#fee2e2;padding:12px;border-radius:8px;margin:0}
-.delivery-options{border:0;margin:0;padding:0;min-width:0}
-.delivery-options legend{font-size:14px;font-weight:700;line-height:1.6;margin-bottom:12px;color:#324b3b;padding:0;max-width:100%}
+.sticky-cart .payment-field {
+  margin: 0;
+  color: #324b3b;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sticky-cart .payment-field select {
+  min-height: 46px;
+  padding: 11px 13px;
+  border-color: #cbdcd0;
+  border-radius: 10px;
+  color: #21382a;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.payment-field select:hover { border-color: var(--accent); }
+.payment-field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.payment-field select:disabled { opacity: .65; cursor: not-allowed; }
+
+@supports (appearance: base-select) {
+  .payment-field select, .payment-field select::picker(select) { appearance: base-select; }
+  .payment-field select::picker(select) {
+    margin-block: 6px;
+    padding: 5px;
+    border: 1px solid #d9e6dd;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 24px #15332226;
+  }
+  .sticky-cart .payment-field select:open { border-color: var(--accent); }
+  .payment-field select::picker-icon { color: var(--accent-ink); }
+  .payment-field select:open::picker-icon { rotate: 180deg; }
+  .payment-field option {
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    color: #21382a;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .payment-field option:checked { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+  .payment-field option:hover, .payment-field option:focus-visible { background: #f1f6f3; }
+  .payment-field option::checkmark { order: 1; margin-inline-start: auto; color: var(--accent-ink); }
+}
+
+.delivery-options,.delivery-address{border:0;margin:0;padding:0;min-width:0}
+.delivery-options legend,.delivery-address legend{font-size:14px;font-weight:700;line-height:1.6;margin-bottom:12px;color:#324b3b;padding:0;max-width:100%}
+@media(min-width:961px){.sticky-cart.cart-with-address{max-height:calc(100dvh - 44px);overflow:auto}}
+.sticky-cart .delivery-address label{margin:0}
+.delivery-address input{font-size:16px}
 .sticky-cart .delivery-options label{display:flex;align-items:center;gap:9px;border:1px solid #d7e4db;border-radius:8px;padding:12px 10px;margin:0 0 9px;font-size:13px;cursor:pointer}
 .delivery-options label.selected{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .delivery-options input{margin:0;flex-shrink:0;accent-color:var(--accent)}
@@ -23,4 +72,6 @@
 .orders-card .row-actions button{white-space:nowrap}
 .orders-card .row-actions button:disabled{opacity:.5;cursor:not-allowed}
 .orders-card table{min-width:1000px}
+.order-products{list-style:none;padding:0;margin:0;min-width:180px;display:grid;gap:9px;line-height:1.4}
+.order-products small{display:block;color:#586d61;margin-top:3px}
 @media(max-width:640px){.checkout-button{font-size:15px}.sticky-cart .delivery-options label{padding:13px}.delivery-options b{font-size:14px}.delivery-options small{font-size:13px}}

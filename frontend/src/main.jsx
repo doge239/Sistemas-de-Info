@@ -19,6 +19,7 @@ const nav=[
  {key:'inventario',label:'Inventario',icon:Package,roles:['ADMINISTRADOR','BODEGA']},
  {key:'pedidos',label:'Pedidos online',labels:{BODEGA:'Preparación y entregas'},icon:ClipboardList,roles:['ADMINISTRADOR','BODEGA']},
  {key:'reposiciones',label:'Reposiciones',labels:{JEFATURA:'Decisiones de reposición'},icon:Truck,roles:['ADMINISTRADOR','BODEGA','JEFATURA']},
+ {key:'ajustes',label:'Ajustes de inventario',icon:ClipboardList,roles:['BODEGA','JEFATURA']},
 ];
 function BoxMessage({text,type='ok'}){return text?<div className={'message '+(type==='error'?'error':'ok')} role="status">{type==='error'?<AlertTriangle size={17}/>:<CheckCircle2 size={17}/>} {text}</div>:null;}
 function Badge({value}){let cl=/sin stock|rechaz|cancelad/i.test(value)?'red':/bajo|pendient|preparando/i.test(value)?'amber':'green';return <span className={'pill '+cl}>{String(value||'—').replaceAll('_',' ')}</span>;}
@@ -94,7 +95,7 @@ function Dashboard({rol,onNavigate}){
  </>;
 }
 
-function Inventory({rol,onRestock}){
+function Inventory({rol,onRestock,onAdjustments}){
  const warehouse=rol==='BODEGA';
  const [search,setSearch]=useState(''),[selected,setSelected]=useState(''),[delta,setDelta]=useState(''),[motivo,setMotivo]=useState('');
  const [message,setMessage]=useState(''),[error,setError]=useState('');
@@ -111,14 +112,8 @@ function Inventory({rol,onRestock}){
   setError('');
   setSaving(true);
   try{
-   const updated=await post('/inventario/ajuste',{producto_id:Number(selected),delta:Number(delta),motivo});
-   setMessage(`${updated.sku} · Stock físico: ${updated.stock_fisico} · Disponible: ${updated.disponible}`);
-   setCriticalOnly(false);
-   setSearch(updated.sku);
-   stock.setPage(1);
-   stock.reload();
-   movements.setPage(1);
-   movements.reload();
+   const request=await post('/inventario/ajuste',{producto_id:Number(selected),delta:Number(delta),motivo});
+   setMessage(`Solicitud de ajuste #${request.id} enviada a Jefatura.`);
    setDelta('');
    setMotivo('');
   }catch(ex){setError(errMsg(ex));}
@@ -151,19 +146,68 @@ function Inventory({rol,onRestock}){
     </div>
     <Pagination resource={stock} label="productos"/>
    </Card>
-   {warehouse&&<Card title="Ajustar existencias">
+   {warehouse&&<Card title="Solicitar ajuste" action={<button type="button" className="workspace-action" onClick={onAdjustments}>Ver solicitudes</button>}>
     <form onSubmit={adjust} className="form-grid">
      <EntityPicker value={selected} onChange={setSelected}/>
-     <label>Cambio en unidades<input type="number" placeholder="Ej.: +5 o -2" value={delta} onChange={e=>setDelta(e.target.value)} required/></label>
-     <label className="wide">Motivo del movimiento<input value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Ej.: conteo físico de bodega" required minLength={5}/></label>
-     <button type="submit" className="btn" disabled={saving}>{saving?'Guardando…':'Registrar ajuste'}</button>
+     <label>Cambio en unidades<input name="delta" type="number" min="-10000" max="10000" placeholder="Ej.: +5 o -2" value={delta} onChange={e=>setDelta(e.target.value)} required/></label>
+     <label className="wide">Motivo del ajuste<input name="motivo" value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Ej.: conteo físico de bodega" required minLength={5}/></label>
+     <button type="submit" className="btn" disabled={saving||!selected||!Number(delta)}>{saving?'Enviando…':'Enviar a Jefatura'}</button>
     </form>
    </Card>}
    <Card title="Movimientos recientes">
-    <div className="movements">{mov.map(x=><div key={x.id}><Badge value={x.tipo}/><div><b>{x.producto}</b><small>{new Date(x.creado_en).toLocaleString('es-CL')}</small></div><strong>{x.cantidad}</strong></div>)}</div>
+    <div className="movements">{mov.map(x=><div key={x.id}><Badge value={x.tipo}/><div><b>{x.producto}</b><small>{new Date(x.creado_en).toLocaleString('es-CL')}</small>{x.tipo.startsWith('AJUSTE_')&&x.motivo&&<small className="adjustment-reason">{x.motivo}</small>}</div><strong>{x.cantidad}</strong></div>)}</div>
     <Pagination resource={movements} label="movimientos"/>
    </Card>
   </div>
+ </>;
+}
+function InventoryAdjustments({rol}){
+ const canDecide=rol==='JEFATURA';
+ const [status,setStatus]=useState(canDecide?'PENDIENTE':'');
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState(''),[error,setError]=useState('');
+ const resource=usePagedResource('/inventario/ajustes',{estado:status});
+ async function decide(request,estado){
+  if(busy)return;
+  setBusy(true);setError('');setMessage('');
+  try{
+   await patch(`/inventario/ajustes/${request.id}/decision`,{estado});
+   setMessage(estado==='APROBADA'?`Ajuste #${request.id} aprobado. Se actualizó el stock.`:`Solicitud de ajuste #${request.id} rechazada.`);
+   resource.reload();
+  }catch(ex){
+   setError(errMsg(ex));
+   if(ex.status===409)resource.reload();
+  }finally{setBusy(false);}
+ }
+ return <>
+  <div className="page-title"><h1>{canDecide?'Revisión de ajustes de inventario':'Mis solicitudes de ajuste'}</h1></div>
+  <BoxMessage text={message}/><BoxMessage text={error||resource.error} type="error"/>
+  <div className="work-filters" role="group" aria-label="Filtrar ajustes de inventario">
+   {[['','Todas'],['PENDIENTE','Por decidir'],['APROBADA','Aprobadas'],['RECHAZADA','Rechazadas']].map(([value,label])=>
+    <button type="button" key={value} aria-pressed={status===value} onClick={()=>{setStatus(value);setError('');setMessage('');}}>{label}</button>)}
+  </div>
+  <Card title="Solicitudes de ajuste">
+   <div className="table-wrap" aria-busy={resource.loading}>
+    <table>
+     <thead><tr><th>N°</th><th>Producto</th><th>Cambio</th><th>Motivo</th>{canDecide&&<><th>Stock actual</th><th>Solicitante</th></>}<th>Fecha de solicitud</th><th>Estado</th>{canDecide&&<th>Acciones</th>}</tr></thead>
+     <tbody>{!resource.loading&&resource.items.map(request=><tr key={request.id}>
+      <td>#{request.id}</td>
+      <td>{request.producto}<br/><small>SKU {request.sku}</small></td>
+      <td><strong>{request.delta>0?'+':''}{request.delta}</strong></td>
+      <td className="adjustment-reason">{request.motivo}</td>
+      {canDecide&&<><td>{request.stock_fisico==null?'No disponible':<>{request.stock_fisico} físicas<br/><small>{request.stock_reservado} reservadas</small></>}</td><td>{request.solicitante}</td></>}
+      <td>{new Date(request.creada_en).toLocaleDateString('es-CL',{timeZone:'America/Santiago'})}</td>
+      <td><Badge value={request.estado}/></td>
+      {canDecide&&<td>{request.estado==='PENDIENTE'&&<div className="row-actions">
+       <button type="button" disabled={busy} onClick={()=>decide(request,'APROBADA')}>Aprobar</button>
+       <button type="button" className="danger" disabled={busy} onClick={()=>decide(request,'RECHAZADA')}>Rechazar</button>
+      </div>}</td>}
+     </tr>)}</tbody>
+    </table>
+    {resource.loading?<p className="empty">Cargando solicitudes…</p>:!resource.error&&!resource.items.length&&<p className="empty">No hay solicitudes en esta vista.</p>}
+   </div>
+   <Pagination resource={resource} label="ajustes"/>
+  </Card>
  </>;
 }
 function Restock({rol,initialProduct}){
@@ -224,7 +268,14 @@ function Restock({rol,initialProduct}){
      <table>
       <thead><tr><th>N°</th><th>Proveedor</th><th>Detalle</th><th>Estado</th><th>Fecha</th>{(warehouse||canDecide)&&<th>Acciones</th>}</tr></thead>
       <tbody>{!loading&&items.map(request=><tr key={request.id}>
-       <td>#{request.id}</td><td>{request.proveedor}</td><td>{request.detalle}</td>
+       <td>#{request.id}</td><td>{request.proveedor}</td>
+       <td>
+        {request.detalle}
+        {canDecide&&<div className="restock-reason">
+         <strong>{request.estado==='PENDIENTE'?'Motivo de reposición':'Motivo y observaciones'}</strong>
+         <p>{request.observaciones?.trim() || 'Sin motivo registrado'}</p>
+        </div>}
+       </td>
        <td><Badge value={request.estado}/></td><td>{new Date(request.creada_en).toLocaleDateString('es-CL',{timeZone:'America/Santiago'})}</td>
        {(warehouse||canDecide)&&<td><div className="row-actions">
         {canDecide&&request.estado==='PENDIENTE'&&<>
@@ -244,7 +295,7 @@ function Restock({rol,initialProduct}){
      <EntityPicker type="proveedores" value={supplier} initialItem={initialSupplier} onChange={value=>{setSupplier(value);setProduct('');}} label="Proveedor"/>
      {supplier&&<EntityPicker key={supplier} value={product} initialItem={initialProduct} onChange={setProduct} supplier={supplier}/>}
      <label>Cantidad<input type="number" min="1" max="100" value={qty} onChange={e=>setQty(e.target.value)} required/></label>
-     <label>Observaciones<input value={obs} onChange={e=>setObs(e.target.value)} placeholder="Motivo de reposición"/></label>
+     <label>Motivo de reposición<input value={obs} onChange={e=>setObs(e.target.value)}/></label>
      <button className="btn" disabled={busy||!supplier||!product}>Crear solicitud</button>
     </form>
    </Card>}
@@ -361,7 +412,8 @@ function App(){
        <div className="workspace-module" key={currentPage}>
          {currentPage==='inicio'&&<Dashboard rol={user.rol} onNavigate={navigateWorkspace}/>}
          {currentPage==='pedidos'&&<Orders rol={user.rol}/>}
-         {currentPage==='inventario'&&<Inventory rol={user.rol} onRestock={product=>navigateWorkspace('reposiciones',product)}/>}
+         {currentPage==='inventario'&&<Inventory rol={user.rol} onRestock={product=>navigateWorkspace('reposiciones',product)} onAdjustments={()=>navigateWorkspace('ajustes')}/>}
+         {currentPage==='ajustes'&&<InventoryAdjustments rol={user.rol}/>}
          {currentPage==='reposiciones'&&<Restock rol={user.rol} initialProduct={restockProduct}/>}
          {currentPage==='usuarios'&&<UsersPage currentUserId={user.id}/>}
        </div>

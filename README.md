@@ -66,21 +66,25 @@ La tienda abre en [http://127.0.0.1:5173](http://127.0.0.1:5173) y Vite reenvía
 
 El catálogo es público y permite armar el carrito antes de ingresar. El registro crea siempre una cuenta Cliente. Solo Administrador puede cambiar roles, crear usuarios internos o desactivar cuentas.
 
-Los pedidos online permiten elegir retiro en sucursal o envío a domicilio. Por ahora solo se guarda la opción, sin solicitar dirección ni datos adicionales. Los productos se reservan al confirmar; el stock físico se descuenta al entregar un retiro o al despachar un pedido a domicilio. La confirmación final de domicilio no repite el descuento.
+Los pedidos online permiten elegir retiro en sucursal o envío a domicilio. Para el envío se solicita el nombre del destinatario, el teléfono, la dirección, la comuna y la región, con una referencia opcional. El cliente y Bodega pueden consultar esos datos desde el pedido. En Preparación y entregas, Bodega ve el nombre, el SKU y la cantidad de cada producto.
+
+Los productos se reservan al confirmar; el stock físico se descuenta al entregar un retiro o al despachar un pedido a domicilio. La confirmación final de domicilio no repite el descuento.
+
+Bodega solicita los ajustes manuales desde Inventario e indica el producto, el cambio de unidades y el motivo. Jefatura revisa la solicitud en **Ajustes de inventario**, donde ve el stock actual y las unidades reservadas. Cuando aprueba, el sistema actualiza el stock y registra el movimiento. Bodega puede seguir el estado de sus solicitudes desde el mismo módulo.
 
 | Rol | Funciones |
 | --- | --- |
 | Cliente | Consulta el catálogo, arma el carrito, reserva online y sigue sus pedidos. |
 | Vendedor | Usa la misma tienda que el cliente para consultar el catálogo, armar el carrito y registrar la venta presencial. Puede consultar sus propias ventas. |
-| Bodega | Consulta y ajusta inventario, prepara y entrega pedidos, y solicita y recibe reposiciones. |
-| Jefatura | Consulta indicadores e informes y aprueba o rechaza reposiciones. |
+| Bodega | Consulta inventario, solicita ajustes, prepara y entrega pedidos, y solicita y recibe reposiciones. |
+| Jefatura | Consulta indicadores e informes y decide sobre ajustes de inventario y reposiciones. |
 | Administrador | Gestiona usuarios, roles y accesos, y monitorea inventario, pedidos, reposiciones e indicadores. |
 
 ## Power BI para la presentación
 
 Con Docker Compose en ejecución, conecta tu informe en Power BI Desktop a **PostgreSQL**. El servidor es `127.0.0.1:5434` y la base es `pcfactory`. Si Power BI solicita credenciales, elige **Base de datos** e ingresa el usuario de lectura `pcfactory_bi` y la contraseña de demostración `pcfactory-bi-demo`.
 
-El modelo de `PC Factory KPI.pbip` usa las vistas `analitica.productos`, `analitica.ventas` y `analitica.reposiciones` cuando el parámetro `UsarPostgreSQL` está activado. Usa **Inicio → Actualizar** después de registrar cambios, como un ajuste de Bodega. Puedes guardar el informe en Power BI Desktop para conservar la última carga en el equipo.
+El modelo de `PC Factory KPI.pbip` usa las vistas `analitica.productos`, `analitica.ventas` y `analitica.reposiciones` cuando el parámetro `UsarPostgreSQL` está activado. Usa **Inicio → Actualizar** después de que Jefatura apruebe un ajuste, o después de otros cambios de inventario. Puedes guardar el informe en Power BI Desktop para conservar la última carga en el equipo.
 
 En Reposiciones, las columnas visibles muestran la fecha registrada o el estado correspondiente, como **Por decidir**, **Por recibir** o **No aplica**. Las columnas de fecha y duración numéricas siguen disponibles en el modelo para los cálculos. El promedio de reposición usa las solicitudes con duración registrada.
 
