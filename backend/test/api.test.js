@@ -85,6 +85,25 @@ test('Jefatura consulta indicadores y reposiciones con permisos de supervisión'
   assert.equal((await f.request(endpoint,{method:'GET'})).status,403,endpoint);
  }
 });
+test('El detalle de ventas filtra por canal y SKU y se limita a Jefatura',async t=>{
+ const item={id:17,venta_id:12,canal:'ONLINE',sku:'PFA001',cantidad:2,precio_unitario:1000,subtotal:2000};
+ const f=await fixture(t,{rol:'JEFATURA',handle:sql=>sql.startsWith('SELECT COUNT(*)')?result([{total:2}]):result([item])});
+ const path='/ventas/detalle?canal=ONLINE&buscar=PFA001&page=2&pageSize=1';
+ const report=await f.request(path,{method:'GET'});
+ assert.equal(report.status,200);
+ assert.deepEqual(report.data.items,[item]);
+ assert.equal(report.data.totalPages,2);
+ const [lines,count]=f.calls.filter(call=>call.sql.includes('FROM venta v'));
+ for(const query of [lines,count])assert.match(query.sql,/v.estado IN \('CONFIRMADA','ENTREGADA'\)/);
+ assert.deepEqual(lines.args,['ONLINE','PFA001',1,1]);
+ assert.deepEqual(count.args,['ONLINE','PFA001']);
+ assert.equal((await f.request('/ventas/detalle?canal=OTRO',{method:'GET'})).status,400);
+ assert.equal((await f.request(path,{method:'GET',auth:false})).status,401);
+ for(const rol of ['ADMINISTRADOR','BODEGA','CLIENTE','VENDEDOR']){
+  const other=await fixture(t,{rol});
+  assert.equal((await other.request(path,{method:'GET'})).status,403,rol);
+ }
+});
 for(const [rol,path,body] of [['CLIENTE','/inventario/ajuste',{}],['BODEGA','/reposiciones/1/decision',{estado:'APROBADA'}],['JEFATURA','/reposiciones/1/recepcion',{}],['VENDEDOR','/pedidos/1/estado',{estado:'PREPARANDO'}],['VENDEDOR','/pedidos/1/estado',{estado:'LISTO'}]]){
  test(`${rol} no puede ejecutar ${path} ${body.estado||''}`,async t=>{const f=await fixture(t,{rol});assert.equal((await f.request(path,{method:path.includes('decision')||path.includes('estado')?'PATCH':'POST',body})).status,403);});
 }

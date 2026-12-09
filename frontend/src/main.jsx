@@ -1,6 +1,6 @@
 import React, {useState,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
-import {LayoutDashboard,Package,Truck,Users,LogOut,Store,ShieldCheck,ChevronRight,CheckCircle2,AlertTriangle,ClipboardList,X} from 'lucide-react';
+import {LayoutDashboard,Package,Truck,Users,LogOut,Store,ShieldCheck,ChevronRight,CheckCircle2,AlertTriangle,ClipboardList,ReceiptText,X} from 'lucide-react';
 import './style.css';
 import './storefront.css';
 import {api, post, patch, money, errMsg} from './api';
@@ -10,12 +10,14 @@ import {useDebounced, usePagedResource, Pagination, ListSearch, EntityPicker} fr
 import './workspace.css';
 import './delivery.css';
 import Orders from './Orders';
+import SalesReport from './SalesReport';
 
 const roleName={ADMINISTRADOR:'Administrador',VENDEDOR:'Vendedor',BODEGA:'Bodega',JEFATURA:'Jefatura',CLIENTE:'Cliente'};
 function initialPage(rol){return ({ADMINISTRADOR:'usuarios',JEFATURA:'inicio',BODEGA:'inventario'})[rol]||'catalogo';}
 const nav=[
  {key:'usuarios',label:'Usuarios y roles',icon:Users,roles:['ADMINISTRADOR']},
  {key:'inicio',label:'Resumen operativo',labels:{JEFATURA:'Indicadores e informes'},icon:LayoutDashboard,roles:['ADMINISTRADOR','JEFATURA']},
+ {key:'detalle-ventas',label:'Detalle de ventas',icon:ReceiptText,roles:['JEFATURA']},
  {key:'inventario',label:'Inventario',icon:Package,roles:['ADMINISTRADOR','BODEGA']},
  {key:'pedidos',label:'Pedidos online',labels:{BODEGA:'Preparación y entregas'},icon:ClipboardList,roles:['ADMINISTRADOR','BODEGA']},
  {key:'reposiciones',label:'Reposiciones',labels:{JEFATURA:'Decisiones de reposición'},icon:Truck,roles:['ADMINISTRADOR','BODEGA','JEFATURA']},
@@ -74,7 +76,7 @@ function Dashboard({rol,onNavigate}){
    </section>
   </div>
   <div className="branch-detail">
-   <Card title="Ventas por canal · últimos 7 días">
+   <Card title="Ventas por canal · últimos 7 días" action={jefe && <button type="button" className="workspace-action" onClick={()=>onNavigate('detalle-ventas')}>Ver detalle <ChevronRight size={16}/></button>}>
     {weekly.length ? <><div className="chart-legend"><span>● Presencial</span><span>● Online</span></div>
      <div className="mini-chart">{weekly.map(([day,totals])=><div className="chart-col" key={day}>
       <div className="bars"><i title={'Presencial '+money(totals.PRESENCIAL)} style={{height:(totals.PRESENCIAL/maximum*100)+'%'}}/><i className="gray" title={'Online '+money(totals.ONLINE)} style={{height:(totals.ONLINE/maximum*100)+'%'}}/></div>
@@ -411,6 +413,7 @@ function App(){
      <main>
        <div className="workspace-module" key={currentPage}>
          {currentPage==='inicio'&&<Dashboard rol={user.rol} onNavigate={navigateWorkspace}/>}
+         {currentPage==='detalle-ventas'&&<SalesReport/>}
          {currentPage==='pedidos'&&<Orders rol={user.rol}/>}
          {currentPage==='inventario'&&<Inventory rol={user.rol} onRestock={product=>navigateWorkspace('reposiciones',product)} onAdjustments={()=>navigateWorkspace('ajustes')}/>}
          {currentPage==='ajustes'&&<InventoryAdjustments rol={user.rol}/>}

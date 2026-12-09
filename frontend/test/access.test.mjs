@@ -26,6 +26,14 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
     data={items,total:20,page:1,pageSize:10,totalPages:2};
    }
    else if(url.pathname==='/api/indicadores')data={stock:{},ventas:{},pedidos:{},reposiciones:{},semanal:[]};
+   else if(url.pathname==='/api/ventas/detalle'){
+    const canal=url.searchParams.get('canal');
+    const items=[
+     {id:1,venta_id:123,canal:'ONLINE',sku:'TEST0',nombre:'Notebook de prueba',cantidad:2,precio_unitario:1000,subtotal:2000},
+     {id:2,venta_id:124,canal:'PRESENCIAL',sku:'TEST1',nombre:'Producto en mostrador',cantidad:1,precio_unitario:500,subtotal:500},
+    ].filter(item=>!canal||item.canal===canal).map(item=>({...item,creado_en:'2026-12-07T12:30:00Z'}));
+    data={items,total:items.length,page:1,pageSize:10,totalPages:1};
+   }
    else if(url.pathname==='/api/inventario/ajuste'){
     const chunks=[];
     for await(const chunk of req)chunks.push(chunk);
@@ -260,7 +268,13 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
  await click('.store-header .account-button');
  await submitLogin();
  await until(async()=>(await text()).includes('Indicadores e informes'));
- assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.sidebar .nav-link'),button=>button.getAttribute('aria-label'))`),['Indicadores e informes','Decisiones de reposición','Ajustes de inventario']);
+ assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.sidebar .nav-link'),button=>button.getAttribute('aria-label'))`),['Indicadores e informes','Detalle de ventas','Decisiones de reposición','Ajustes de inventario']);
+ await until(()=>evaluate("Boolean(document.querySelector('.branch-detail .workspace-action'))"));
+ await click('.branch-detail .workspace-action');
+ await until(async()=>(await text()).includes('Producto en mostrador'));
+ assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('tbody tr:first-child td'),cell=>cell.textContent).slice(2)"),['Online','Notebook de pruebaTEST0','2','$ 1.000','$ 2.000']);
+ await click('.work-filters button:last-child');
+ await until(()=>evaluate("document.querySelectorAll('tbody tr').length === 1 && document.querySelector('tbody tr').textContent.includes('Notebook de prueba')"));
  await click('[aria-label="Ajustes de inventario"]');
  await until(()=>evaluate("Boolean(document.querySelector('tbody .row-actions'))"));
  assert.ok((await text()).includes('Conteo físico de prueba'));

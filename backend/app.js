@@ -104,6 +104,7 @@ app.get('/api/categorias',wrap(async(_req,res)=>{
  }
  res.set('Cache-Control','public, max-age=300').json(categoryCache.items);
 }));
+const recognizedSaleStates="('CONFIRMADA','ENTREGADA')";
 app.get('/api/indicadores',auth,roles(R.ADMIN,R.BOSS),wrap(async(_req,res)=>{
  const [stocks,ventas,pedidos,solicitudes,semanal]=await Promise.all([
   q(`SELECT COUNT(*)::int productos,COUNT(*) FILTER(WHERE stock_fisico-stock_reservado>0)::int disponibles,
@@ -113,13 +114,13 @@ app.get('/api/indicadores',auth,roles(R.ADMIN,R.BOSS),wrap(async(_req,res)=>{
     COALESCE(SUM(stock_reservado),0)::int reservadas FROM inventario i
     JOIN producto p ON p.id=i.producto_id WHERE p.activo`),
   q(`SELECT COALESCE(SUM(total) FILTER (WHERE (creado_en AT TIME ZONE 'America/Santiago')::date=(NOW() AT TIME ZONE 'America/Santiago')::date
-    AND estado IN ('CONFIRMADA','ENTREGADA')),0) ventas_dia,
+    AND estado IN ${recognizedSaleStates}),0) ventas_dia,
     COUNT(*) FILTER(WHERE canal='PRESENCIAL')::int presenciales,COUNT(*) FILTER(WHERE canal='ONLINE')::int online FROM venta`),
   q(`SELECT COUNT(*)::int pendientes FROM venta WHERE canal='ONLINE' AND estado IN('PENDIENTE','PREPARANDO','LISTO','EN_DESPACHO')`),
   q(`SELECT COUNT(*)::int pendientes FROM solicitud_reposicion WHERE estado='PENDIENTE'`),
   q(`SELECT to_char((creado_en AT TIME ZONE 'America/Santiago')::date,'YYYY-MM-DD') fecha,canal,SUM(total) total FROM venta
   WHERE (creado_en AT TIME ZONE 'America/Santiago')::date>=(NOW() AT TIME ZONE 'America/Santiago')::date-6
-  AND estado IN('CONFIRMADA','ENTREGADA') GROUP BY 1,canal ORDER BY fecha,canal`)
+  AND estado IN ${recognizedSaleStates} GROUP BY 1,canal ORDER BY fecha,canal`)
  ]);
  res.json({stock:stocks.rows[0],ventas:ventas.rows[0],pedidos:pedidos.rows[0],reposiciones:solicitudes.rows[0],semanal:semanal.rows});
 }));
@@ -161,6 +162,22 @@ app.get('/api/ventas/mias',auth,roles(R.SELLER),wrap(async(req,res)=>{
   sql:`SELECT id,creado_en,metodo_pago,total FROM venta ${where}`,
   countSql:`SELECT COUNT(*) total FROM venta ${where}`,
   params:[req.user.id],order:'creado_en DESC,id DESC'
+ }));
+}));
+app.get('/api/ventas/detalle',auth,roles(R.BOSS),wrap(async(req,res)=>{
+ res.set('Cache-Control','no-store');
+ const canal=req.query.canal??'', buscar=text(req.query.buscar).slice(0,150);
+ if(canal!==''&&!['PRESENCIAL','ONLINE'].includes(canal))fail('Canal de venta inválido');
+ const from=`FROM venta v
+  JOIN detalle_venta d ON d.venta_id=v.id
+  JOIN producto p ON p.id=d.producto_id
+  WHERE v.estado IN ${recognizedSaleStates} AND ($1='' OR v.canal=$1)
+    AND ($2='' OR p.nombre ILIKE '%'||$2||'%' OR p.sku ILIKE '%'||$2||'%')`;
+ res.json(await readPage(req.query,q,{
+  sql:`SELECT d.id,v.id venta_id,v.creado_en,v.canal,p.sku,p.nombre,d.cantidad,d.precio_unitario,
+    d.cantidad::bigint*d.precio_unitario subtotal ${from}`,
+  countSql:`SELECT COUNT(*) total ${from}`,
+  params:[canal,buscar],order:'v.creado_en DESC,v.id DESC,d.id'
  }));
 }));
 app.post('/api/pedidos/online',auth,roles(R.CLIENT),wrap(async(req,res)=>res.status(201).json(await createSale(req,'ONLINE'))));

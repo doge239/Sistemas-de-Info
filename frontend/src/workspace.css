@@ -262,6 +262,12 @@ td.adjustment-reason { min-width: 170px; }
 .work-filters button[aria-pressed="true"] { background: #e6eee4; border-color: #8ba590; font-weight: 700; }
 .work-filters button:hover { background: #eff3ed; }
 .work-filters button span { font-variant-numeric: tabular-nums; color: #4d6351; }
+.sales-report-table time { white-space: nowrap; }
+.sales-report-table :is(th, td):nth-last-child(-n+3) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .store-history-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .store-history-empty { background: #fff; border: 1px solid #dfe3d9; border-radius: 7px; padding: 18px 20px; color: #59635b; }
 .store-history-empty p { margin: 0; }

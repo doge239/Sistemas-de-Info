@@ -80,6 +80,8 @@ Bodega solicita los ajustes manuales desde Inventario e indica el producto, el c
 | Jefatura | Consulta indicadores e informes y decide sobre ajustes de inventario y reposiciones. |
 | Administrador | Gestiona usuarios, roles y accesos, y monitorea inventario, pedidos, reposiciones e indicadores. |
 
+En **Detalle de ventas**, Jefatura puede filtrar por canal o buscar por producto y SKU. El informe muestra las ventas presenciales confirmadas y los pedidos online entregados, con sus cantidades, precios unitarios registrados y subtotales por producto.
+
 ## Power BI para la presentación
 
 Con Docker Compose en ejecución, conecta tu informe en Power BI Desktop a **PostgreSQL**. El servidor es `127.0.0.1:5434` y la base es `pcfactory`. Si Power BI solicita credenciales, elige **Base de datos** e ingresa el usuario de lectura `pcfactory_bi` y la contraseña de demostración `pcfactory-bi-demo`.
