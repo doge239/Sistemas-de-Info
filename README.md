@@ -80,7 +80,7 @@ Bodega solicita los ajustes manuales desde Inventario e indica el producto, el c
 | Jefatura | Consulta indicadores e informes y decide sobre ajustes de inventario y reposiciones. |
 | Administrador | Gestiona usuarios, roles y accesos, y monitorea inventario, pedidos, reposiciones e indicadores. |
 
-En **Detalle de ventas**, Jefatura puede filtrar por canal o buscar por producto y SKU. El informe muestra las ventas presenciales confirmadas y los pedidos online entregados, con sus cantidades, precios unitarios registrados y subtotales por producto.
+En **Detalle de ventas**, Jefatura puede buscar por el número exacto de una venta (por ejemplo, `#124`) o filtrar por canal. El informe muestra las ventas presenciales confirmadas y los pedidos online entregados, con sus cantidades, precios unitarios registrados y subtotales por producto.
 
 ## Power BI para la presentación
 

@@ -9,10 +9,10 @@ const saleDate = new Intl.DateTimeFormat('es-CL', {
 
 export default function SalesReport() {
   const [channel, setChannel] = useState('');
-  const [search, setSearch] = useState('');
-  const settledSearch = useDebounced(search);
-  const resource = usePagedResource('/ventas/detalle', {canal: channel, buscar: settledSearch});
-  const loading = resource.loading || search !== settledSearch;
+  const [saleNumber, setSaleNumber] = useState('');
+  const settledNumber = useDebounced(saleNumber.trim());
+  const resource = usePagedResource('/ventas/detalle', {canal: channel, venta_id: settledNumber});
+  const loading = resource.loading || saleNumber.trim() !== settledNumber;
 
   return <>
     <div className="page-title">
@@ -25,7 +25,7 @@ export default function SalesReport() {
           <button key={value} type="button" aria-pressed={channel === value} onClick={() => setChannel(value)}>{label}</button>
         ))}
       </div>
-      <ListSearch value={search} onChange={setSearch} label="Buscar por producto o SKU"/>
+      <ListSearch value={saleNumber} onChange={setSaleNumber} label="Buscar por número de venta" inputMode="numeric"/>
       <div className="table-wrap" aria-busy={loading}>
         <table className="sales-report-table" aria-label="Productos vendidos">
           <thead><tr>

@@ -85,18 +85,24 @@ test('Jefatura consulta indicadores y reposiciones con permisos de supervisión'
   assert.equal((await f.request(endpoint,{method:'GET'})).status,403,endpoint);
  }
 });
-test('El detalle de ventas filtra por canal y SKU y se limita a Jefatura',async t=>{
+test('El detalle de ventas filtra por número, canal y SKU y se limita a Jefatura',async t=>{
  const item={id:17,venta_id:12,canal:'ONLINE',sku:'PFA001',cantidad:2,precio_unitario:1000,subtotal:2000};
  const f=await fixture(t,{rol:'JEFATURA',handle:sql=>sql.startsWith('SELECT COUNT(*)')?result([{total:2}]):result([item])});
- const path='/ventas/detalle?canal=ONLINE&buscar=PFA001&page=2&pageSize=1';
+ const path='/ventas/detalle?canal=ONLINE&buscar=PFA001&venta_id=%2312&page=2&pageSize=1';
  const report=await f.request(path,{method:'GET'});
  assert.equal(report.status,200);
  assert.deepEqual(report.data.items,[item]);
  assert.equal(report.data.totalPages,2);
  const [lines,count]=f.calls.filter(call=>call.sql.includes('FROM venta v'));
- for(const query of [lines,count])assert.match(query.sql,/v.estado IN \('CONFIRMADA','ENTREGADA'\)/);
- assert.deepEqual(lines.args,['ONLINE','PFA001',1,1]);
- assert.deepEqual(count.args,['ONLINE','PFA001']);
+ for(const query of [lines,count]){
+  assert.match(query.sql,/v.estado IN \('CONFIRMADA','ENTREGADA'\)/);
+  assert.match(query.sql,/v.id=\$3/);
+ }
+ assert.deepEqual(lines.args,['ONLINE','PFA001','12',1,1]);
+ assert.deepEqual(count.args,['ONLINE','PFA001','12']);
+ for(const id of ['0','-1','12.5','abc','9223372036854775808']){
+  assert.equal((await f.request('/ventas/detalle?venta_id='+id,{method:'GET'})).status,400,id);
+ }
  assert.equal((await f.request('/ventas/detalle?canal=OTRO',{method:'GET'})).status,400);
  assert.equal((await f.request(path,{method:'GET',auth:false})).status,401);
  for(const rol of ['ADMINISTRADOR','BODEGA','CLIENTE','VENDEDOR']){

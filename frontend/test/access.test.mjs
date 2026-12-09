@@ -28,10 +28,13 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
    else if(url.pathname==='/api/indicadores')data={stock:{},ventas:{},pedidos:{},reposiciones:{},semanal:[]};
    else if(url.pathname==='/api/ventas/detalle'){
     const canal=url.searchParams.get('canal');
+    const numero=url.searchParams.get('venta_id')?.replace(/^#/,'');
     const items=[
      {id:1,venta_id:123,canal:'ONLINE',sku:'TEST0',nombre:'Notebook de prueba',cantidad:2,precio_unitario:1000,subtotal:2000},
+     {id:3,venta_id:123,canal:'ONLINE',sku:'TEST2',nombre:'Cable de prueba',cantidad:1,precio_unitario:500,subtotal:500},
      {id:2,venta_id:124,canal:'PRESENCIAL',sku:'TEST1',nombre:'Producto en mostrador',cantidad:1,precio_unitario:500,subtotal:500},
-    ].filter(item=>!canal||item.canal===canal).map(item=>({...item,creado_en:'2026-12-07T12:30:00Z'}));
+    ].filter(item=>(!canal||item.canal===canal)&&(!numero||String(item.venta_id)===numero))
+     .map(item=>({...item,creado_en:'2026-12-07T12:30:00Z'}));
     data={items,total:items.length,page:1,pageSize:10,totalPages:1};
    }
    else if(url.pathname==='/api/inventario/ajuste'){
@@ -273,8 +276,11 @@ test('catálogo público, login opcional, carrito y permisos de navegación',{sk
  await click('.branch-detail .workspace-action');
  await until(async()=>(await text()).includes('Producto en mostrador'));
  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('tbody tr:first-child td'),cell=>cell.textContent).slice(2)"),['Online','Notebook de pruebaTEST0','2','$ 1.000','$ 2.000']);
- await click('.work-filters button:last-child');
- await until(()=>evaluate("document.querySelectorAll('tbody tr').length === 1 && document.querySelector('tbody tr').textContent.includes('Notebook de prueba')"));
+ await evaluate('document.querySelector(\'[aria-label="Buscar por número de venta"]\').focus()');
+ await send('Input.insertText',{text:'#123'});
+ await until(()=>evaluate("document.querySelectorAll('tbody tr').length === 2 && Array.from(document.querySelectorAll('tbody tr')).every(row=>row.cells[0].textContent==='#123')"));
+ await click('.work-filters button:nth-child(2)');
+ await until(async()=>(await text()).includes('No hay productos vendidos que coincidan con los filtros.'));
  await click('[aria-label="Ajustes de inventario"]');
  await until(()=>evaluate("Boolean(document.querySelector('tbody .row-actions'))"));
  assert.ok((await text()).includes('Conteo físico de prueba'));

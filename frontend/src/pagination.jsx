@@ -44,8 +44,8 @@ export function Pagination({resource, label = 'registros'}) {
   </nav>;
 }
 
-export function ListSearch({value, onChange, label = 'Buscar registros'}) {
-  return <div className="list-search"><Search size={18}/><input type="search" aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)}/></div>;
+export function ListSearch({value, onChange, label = 'Buscar registros', inputMode}) {
+  return <div className="list-search"><Search size={18}/><input type="search" aria-label={label} placeholder={label} inputMode={inputMode} value={value} onChange={e => onChange(e.target.value)}/></div>;
 }
 
 export function EntityPicker({type = 'productos', value, onChange, supplier, label = 'Producto', initialItem = null}) {

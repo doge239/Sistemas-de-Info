@@ -168,16 +168,26 @@ app.get('/api/ventas/detalle',auth,roles(R.BOSS),wrap(async(req,res)=>{
  res.set('Cache-Control','no-store');
  const canal=req.query.canal??'', buscar=text(req.query.buscar).slice(0,150);
  if(canal!==''&&!['PRESENCIAL','ONLINE'].includes(canal))fail('Canal de venta inválido');
+ const saleQuery=req.query.venta_id??'';
+ let saleId=null;
+ if(saleQuery!==''){
+  const number=text(saleQuery).replace(/^#\s*/,'');
+  if(!/^\d{1,19}$/.test(number))fail('Ingresa un número de venta válido');
+  const id=BigInt(number);
+  if(id<1n||id>9223372036854775807n)fail('Ingresa un número de venta válido');
+  saleId=id.toString();
+ }
  const from=`FROM venta v
   JOIN detalle_venta d ON d.venta_id=v.id
   JOIN producto p ON p.id=d.producto_id
   WHERE v.estado IN ${recognizedSaleStates} AND ($1='' OR v.canal=$1)
-    AND ($2='' OR p.nombre ILIKE '%'||$2||'%' OR p.sku ILIKE '%'||$2||'%')`;
+    AND ($2='' OR p.nombre ILIKE '%'||$2||'%' OR p.sku ILIKE '%'||$2||'%')
+    AND ($3::bigint IS NULL OR v.id=$3)`;
  res.json(await readPage(req.query,q,{
   sql:`SELECT d.id,v.id venta_id,v.creado_en,v.canal,p.sku,p.nombre,d.cantidad,d.precio_unitario,
     d.cantidad::bigint*d.precio_unitario subtotal ${from}`,
   countSql:`SELECT COUNT(*) total ${from}`,
-  params:[canal,buscar],order:'v.creado_en DESC,v.id DESC,d.id'
+  params:[canal,buscar,saleId],order:'v.creado_en DESC,v.id DESC,d.id'
  }));
 }));
 app.post('/api/pedidos/online',auth,roles(R.CLIENT),wrap(async(req,res)=>res.status(201).json(await createSale(req,'ONLINE'))));
